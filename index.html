@@ -2,173 +2,1878 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>المسوق الذكي - صياغة إعلانية متكاملة</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = { theme: { extend: { fontFamily: { sans: ['Cairo', 'sans-serif'] } } } }
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بوابة المعلم الرقمية - نسخة الهاتف المطورة 👨‍🏫</title>
+    
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- مكتبات Firebase الأساسية ومكتبة التخزين Storage -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --primary: #4f46e5;
+            --secondary: #8b5cf6;
+            --dark: #0f172a;
+            --muted: #64748b;
+            --surface: #ffffff;
+            
+            --exc-bg: #dcfce7; --exc-txt: #166534;
+            --cre-bg: #f3e8ff; --cre-txt: #6b21a8;
+            --vg-bg: #dbeafe; --vg-txt: #1e40af;
+            --fa-bg: #fef3c7; --fa-txt: #92400e;
+            --we-bg: #fee2e2; --we-txt: #991b1b;
+        }
+
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: var(--bg); color: var(--dark); padding-bottom: 30px; min-height: 100vh; }
+
+        #loginPage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary), var(--secondary)); z-index: 9999; padding: 20px; }
+        .login-card { width: 100%; max-width: 400px; background: rgba(255, 255, 255, 0.95); border-radius: 24px; padding: 35px 25px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .login-card h2 { margin: 0 0 25px; color: var(--dark); font-weight: 900; font-size: 24px; }
+
+        .navbar { background: var(--surface); padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 1000; flex-wrap: wrap; gap: 8px; }
+        .logo-box { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; font-size: 18px; }
+
+        .container { padding: 15px; max-width: 800px; margin: auto; }
+
+        .attendance-tracker { background: var(--surface); border-radius: 16px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); border: 1px solid #e2e8f0; }
+        .tracker-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+        .progress-bar-bg { background: #e2e8f0; height: 10px; border-radius: 20px; overflow: hidden; position: relative; margin-bottom: 5px; }
+        .progress-bar-fill { background: linear-gradient(90deg, #22c55e, #4f46e5); width: 0%; height: 100%; transition: width 0.5s ease; }
+        
+        /* شريط تقدم المنهج */
+        .curriculum-bar-fill { background: linear-gradient(90deg, #8b5cf6, #c084fc); width: 0%; height: 100%; transition: width 0.5s ease; }
+
+        .stats-container { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 20px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+        .stat-card { flex: 0 0 130px; scroll-snap-align: start; background: var(--surface); border-radius: 16px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); border: 1px solid #e2e8f0; text-align: center; cursor: pointer; transition: transform 0.2s; }
+        .stat-card:active { transform: scale(0.95); }
+        .stat-card h4 { margin: 0; color: var(--muted); font-size: 11px; font-weight: 700; }
+        .stat-card p { margin: 6px 0 0; font-size: 22px; font-weight: 900; color: var(--primary); }
+
+        .glass-log-container { background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: 15px; margin-bottom: 20px; border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 16px rgba(0,0,0,0.05); display: none; }
+        .log-entry { background: rgba(255, 255, 255, 0.8); padding: 12px; border-radius: 12px; margin-top: 10px; font-size: 13px; border-right: 4px solid var(--primary); display: flex; justify-content: space-between; align-items: flex-start; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+
+        .control-panel { background: var(--surface); border-radius: 20px; padding: 15px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; transition: 0.3s all ease; }
+        
+        .class-selector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 12px; font-weight: 700; color: var(--muted); }
+        
+        .inp { width: 100%; padding: 11px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 14px; font-weight: 600; background: #f8fafc; outline: none; transition: 0.2s; }
+        .inp:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        
+        .btn-action { border: none; border-radius: 12px; padding: 10px 14px; background: linear-gradient(135deg,var(--primary),var(--secondary)); color: white; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+        .btn-action:active { transform: scale(0.98); }
+        .btn-action:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .action-group-grid { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 5px; }
+        .btn-file-label { background: #f1f5f9; border: 2px dashed #cbd5e1; color: var(--dark); padding: 12px; border-radius: 12px; font-weight: 700; font-size: 13px; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: 0.2s; }
+        .btn-file-label:active { transform: scale(0.98); }
+        .btn-file-label.loaded { background: var(--exc-bg); color: var(--exc-txt); border-color: #22c55e; }
+
+        .student-cards-list { display: flex; flex-direction: column; gap: 12px; }
+        .student-card { background: var(--surface); border-radius: 16px; padding: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); border: 1px solid #e2e8f0; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        
+        .student-header { padding: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: var(--surface); }
+        .std-name { font-weight: 900; font-size: 16px; color: var(--dark); }
+        .arrow-icon { font-size: 14px; color: var(--muted); transition: transform 0.3s ease; }
+        
+        .card-details { padding: 0 16px; max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s ease; background: #fafafa; }
+        
+        .student-card.expanded { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); border-color: #cbd5e1; }
+        .student-card.expanded .card-details { padding: 16px; max-height: 900px; border-top: 1px dashed #f1f5f9; }
+        .student-card.expanded .arrow-icon { transform: rotate(180deg); color: var(--primary); }
+
+        .card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .chips-container { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+        .chip { padding: 6px 10px; border-radius: 8px; background: #f1f5f9; font-size: 11px; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: 0.2s; }
+        .chip:hover { background: #e2e8f0; }
+        .chip.selected { background: #e0e7ff; border-color: var(--primary); color: var(--primary); }
+
+        .msg-area { width: 100%; min-height: 50px; border-radius: 10px; border: 1px solid #e2e8f0; padding: 10px; font-size: 13px; background: #f8fafc; resize: none; margin-top: 5px; outline: none; transition: 0.2s; }
+        .msg-area:focus { border-color: var(--primary); background: #fff; }
+        
+        .sent-badge { display: none; background: var(--exc-bg); color: var(--exc-txt); border-radius: 10px; padding: 12px; font-weight: 900; text-align: center; font-size: 14px; margin: 10px; }
+        .row-dim { opacity: 0.6; pointer-events: none; }
+        .row-dim .sent-badge { pointer-events: auto; }
+
+        .card-exc { border-right: 6px solid #22c55e; }
+        .card-cre { border-right: 6px solid #a855f7; }
+        .card-vg { border-right: 6px solid #3b82f6; }
+        .card-fa { border-right: 6px solid #eab308; }
+        .card-we { border-right: 6px solid #ef4444; }
+
+        #notification { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--dark); color: white; padding: 12px 24px; border-radius: 50px; font-weight: 700; display: none; z-index: 6000; box-shadow: 0 10px 25px rgba(0,0,0,0.2); transition: background 0.3s; }
+        
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+        }
+
+        .popup-content { 
+            width: 100%; max-width: 480px; 
+            background: rgba(255, 255, 255, 0.95); 
+            border-radius: 24px; padding: 24px; 
+            max-height: 85vh; overflow-y: auto; 
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.3); 
+            position: relative; 
+            animation: fadeInScale 0.3s ease-out; 
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        
+        .glass-popup {
+            background: rgba(248, 250, 252, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        .close-top-btn { position: absolute; top: 15px; left: 15px; background: rgba(239, 68, 68, 0.1); border: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .close-top-btn:active { transform: scale(0.9); background: #ef4444; color: white; }
+
+        @keyframes pulse-call {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .active-call-card {
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            border: 1px solid #e2e8f0;
+            border-right: 6px solid #f59e0b;
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        
+        .active-call-card.calling {
+            border-right-color: #10b981;
+            animation: pulse-call 2s infinite;
+        }
+
+        .delete-btn { background: #fee2e2; color: #ef4444; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: 0.2s; }
+        .delete-btn:active { transform: scale(0.95); }
+
+        .edit-btn { background: #e0e7ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: 0.2s; margin-right: 5px; }
+        .edit-btn:active { transform: scale(0.95); }
+
+        .hw-action-btn { border: none; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; white-space: nowrap; flex: 1; min-width: 80px;}
+        .hw-action-btn:active { transform: scale(0.95); }
+        .btn-done { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .btn-not-done { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .btn-reset { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+        .btn-edit-hw { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .btn-delete-hw { background: #f1f5f9; color: #ef4444; border: 1px solid #e2e8f0; flex: 0.5; }
+        
+        .study-plan-section { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 12px; margin-top: 15px; transition: 0.3s; }
+        .dimmed-section { opacity: 0.5; pointer-events: none; }
+    </style>
 </head>
-<body class="min-h-screen bg-gradient-to-b from-[#f4f7fe] to-[#eef2f3] p-4 md:p-16 text-right font-sans">
+<body>
 
-    <div class="max-w-4xl mx-auto space-y-10">
-        <div class="text-center space-y-3">
-            <div class="inline-block bg-green-50 text-green-600 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm border border-green-100 mb-2">تحديث: صياغة إعلانية مطولة ودقيقة 🖋️</div>
-            <h1 class="text-4xl font-black text-slate-900">المسوق الذكي المحترف</h1>
-            <p class="text-slate-600 max-w-2xl mx-auto text-sm md:text-base">اكتب اسم المنتج بدقة وسيقوم Gemini بالبحث في مواصفاته الفنية وصياغتها بأسلوب سعودي نصوح.</p>
+<div id="notification">تم الحفظ بنجاح ✓</div>
+
+<div id="studentsPopup" class="modal-overlay">
+    <div class="popup-content">
+        <button class="close-top-btn" onclick="closePopup()">✕</button>
+        <h3 id="popupTitle" style="margin-top:0; font-weight:900; color:var(--dark); text-align:center; padding-bottom:15px; border-bottom:2px solid #e2e8f0; padding-left: 30px;">السجل التاريخي</h3>
+        <div id="popupStudents" style="margin-top:15px; display:flex; flex-direction:column; gap:8px;"></div>
+        <button class="btn-action" onclick="closePopup()" style="width:100%; margin-top:20px; background:var(--dark);">إغلاق السجل</button>
+    </div>
+</div>
+
+<div id="loginPage">
+    <div class="login-card">
+        <div class="logo-box" style="margin:0 auto 15px">ت</div>
+        <h2>بوابة المعلم الرقمية</h2>
+        <input type="text" id="userInp" class="inp" placeholder="اسم المستخدم" style="margin-bottom:12px">
+        <button class="btn-action" style="width:100%" onclick="checkAuth()">تسجيل الدخول</button>
+        <p id="errorMsg" style="display:none; color:#ef4444; margin-top:12px; font-size:14px; font-weight:700;">بيانات الدخول غير صحيحة أو غير مسندة</p>
+    </div>
+</div>
+
+<nav class="navbar">
+    <div style="display:flex; gap:10px; align-items:center;">
+        <div class="logo-box">ت</div>
+        <div><h2 style="margin:0; font-size:15px; font-weight:900;">بوابة المعلم</h2></div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <!-- زر فتح نافذة مسار التعلم والمذاكرة المركزية -->
+        <button class="btn-action" style="padding: 8px 10px; font-size: 12px; background: linear-gradient(135deg, #8b5cf6, #6366f1); box-shadow: 0 4px 10px rgba(139, 92, 246, 0.3);" onclick="openUnifiedPathModal()">📖 مسار التعلم والمذاكرة</button>
+        <button class="btn-action" style="padding: 8px 10px; font-size: 12px; background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);" onclick="openActiveCallsModal()">🟢 المنادون <span id="activeCallsBadge" style="background:#fff; color:#059669; padding:2px 6px; border-radius:12px; font-size:11px; font-weight:900; margin-right:4px;">0</span></button>
+        <button class="btn-action" style="padding: 8px 10px; font-size: 12px; background: linear-gradient(135deg, #7c3aed, #4f46e5); box-shadow: 0 4px 10px rgba(124, 58, 237, 0.3);" onclick="openTeacherCallModal()">📢 المناداة</button>
+        <div style="text-align: left; margin-right: 5px;">
+            <strong id="displayTeacher" style="font-size:13px; display:block;">--</strong>
+            <span id="displaySubj" style="font-size:10px; color:var(--muted)">--</span>
         </div>
+    </div>
+</nav>
 
-        <div class="bg-white p-6 md:p-10 rounded-[2.5rem] shadow-xl border border-slate-100 space-y-6">
-            <div class="grid md:grid-cols-2 gap-4">
-                <div class="space-y-2">
-                    <label class="block text-sm font-bold text-slate-800 mr-1">قسم المنتج</label>
-                    <select id="productCategory" class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white outline-none transition-all font-medium">
-                        <option value="عطور وبخور">✨ عطور وبخور</option>
-                        <option value="إكسسوارات سيارات">🚗 زينة وإكسسوارات سيارات</option>
-                        <option value="تقنية وجوالات">📱 تقنية وجوالات</option>
-                        <option value="عام">📦 منتجات أخرى</option>
-                    </select>
-                </div>
-                <div class="space-y-2">
-                    <label class="block text-sm font-bold text-slate-800 mr-1">اسم المنتج بدقة</label>
-                    <input type="text" id="productName" class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white outline-none transition-all font-medium" placeholder="مثلاً: آيفون 15 برو ماكس تيتانيوم">
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <label class="block text-sm font-bold text-slate-800 mr-1">ملاحظات إضافية (مثل: السعر، الحالة، مدة الاستخدام)</label>
-                <textarea id="productDetails" rows="4" class="w-full p-4 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white outline-none transition-all font-medium" 
-                placeholder="أضف هنا السعر أو حالة الاستخدام لدمجها بدقة..."></textarea>
-            </div>
-
-            <div class="relative border-2 border-dashed border-slate-300 p-8 rounded-2xl text-center bg-slate-50/50 hover:bg-blue-50/30 transition-all cursor-pointer">
-                <input type="file" id="imageInput" class="absolute inset-0 opacity-0 cursor-pointer z-10" />
-                <p class="text-slate-700 font-bold text-lg">📸 ارفع صورة المنتج لبدء المعالجة</p>
-            </div>
-
-            <div id="loadingElement" class="hidden flex flex-col items-center justify-center gap-3 py-4 text-blue-600 font-semibold">
-                <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                <span class="text-sm">Gemini يحلل مواصفات المنتج ويصيغ الإعلان بدقة... ⏳</span>
-            </div>
+<div class="container">
+    <!-- شريط حالة رصد وتواجد المعلم -->
+    <div class="attendance-tracker">
+        <div class="tracker-header">
+            <span style="color: var(--dark)">📡 حالة رصد وتواجد المعلم اليوم:</span>
+            <span id="attendanceStatus" style="color: var(--primary)">لم يتم الرصد بعد (0%)</span>
         </div>
-
-        <div id="resultCard" class="hidden grid md:grid-cols-5 gap-6">
-            <div class="md:col-span-2 bg-white p-4 rounded-[2rem] shadow-lg border border-slate-100 flex items-center justify-center overflow-hidden h-fit">
-                <img id="finalImage" src="" alt="المنتج" class="max-h-80 w-auto object-contain rounded-xl" />
-            </div>
-            <div class="md:col-span-3 bg-slate-950 p-8 rounded-[2rem] shadow-2xl text-white relative overflow-hidden border border-slate-800 flex flex-col justify-between">
-                <div>
-                    <div class="flex justify-between items-center mb-6">
-                        <span class="bg-blue-500/20 text-blue-400 text-xs font-bold px-4 py-1.5 rounded-full border border-blue-500/30">الإعلان الكامل والدقيق (200 كلمة تقريباً) 📄</span>
-                        <button id="copyBtn" class="bg-white/10 hover:bg-white/20 text-white text-xs px-4 py-2 rounded-lg transition-all">نسخ النص 📋</button>
-                    </div>
-                    <p id="marketingText" class="text-lg leading-[1.8] font-normal text-slate-200 whitespace-pre-line text-justify"></p>
-                </div>
-            </div>
+        <div class="progress-bar-bg">
+            <div id="attendanceProgress" class="progress-bar-fill"></div>
         </div>
     </div>
 
-    <script>
-        const REMOVE_BG_API_KEY = "vEbqncpLJdostk8cYjiuXBs9"; 
-        const GEMINI_API_KEY = "AIzaSyBycUNOUwM0yUDAtCYfRt0lkFEuk-uxO5c";
-        const GEMINI_URL = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+    <!-- مؤشرات تقدم المنهج والمسار -->
+    <div class="attendance-tracker" id="curriculumProgressCard" style="display: none; background: #faf5ff; border-color: #e9d5ff;">
+        <div class="tracker-header">
+            <span style="color: #6b21a8;">🎯 مؤشرات إنجاز المنهج:</span>
+        </div>
+        <div id="progressBarsContainer" style="display: flex; flex-direction: column; gap: 10px;">
+        </div>
+    </div>
 
-        const productNameInput = document.getElementById('productName');
-        const productDetailsInput = document.getElementById('productDetails');
-        const categoryInput = document.getElementById('productCategory');
-        const imageInput = document.getElementById('imageInput');
-        const loadingElement = document.getElementById('loadingElement');
-        const resultCard = document.getElementById('resultCard');
-        const finalImage = document.getElementById('finalImage');
-        const marketingText = document.getElementById('marketingText');
+    <!-- العدادات التفاعلية المرتبطة بالمستمعات المباشرة -->
+    <div class="stats-container">
+        <div class="stat-card"><h4>إجمالي الطلاب</h4><p id="totalStds">0</p></div>
+        <div class="stat-card"><h4>رُصد اليوم</h4><p id="totalSent">0</p></div>
+        <div class="stat-card" onclick="openStudyPlanHistory()"><h4>السجل التلقائي 📅</h4><p id="planCount">0</p></div>
+        <div class="stat-card" onclick="showHomeworkList()"><h4>سجل الواجبات 📚</h4><p id="hwCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('all')"><h4>سجل الملاحظات 📝</h4><p id="notesCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('exc')"><h4>المتميزون ✨</h4><p id="excCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('cre')"><h4>المبدعون 🎨</h4><p id="creCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('vg')"><h4>جيد جداً 👍</h4><p id="vgCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('fa')"><h4>مقبول 🆗</h4><p id="faCount">0</p></div>
+        <div class="stat-card" onclick="showHistoricalList('we')"><h4>الضعاف ⚠️</h4><p id="weakCount">0</p></div>
+    </div>
 
-        imageInput.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            const name = productNameInput.value.trim();
-            const details = productDetailsInput.value.trim();
-            const category = categoryInput.value;
+    <div class="glass-log-container" id="evaluationLog">
+        <div class="tracker-header">
+            <span style="color: var(--dark)">📋 سجل العمليات الحالي:</span>
+        </div>
+        <div id="logEntries" style="max-height: 200px; overflow-y: auto;">
+        </div>
+    </div>
 
-            if (!file || !name) {
-                alert("لطفاً، أدخل اسم المنتج وارفع الصورة.");
-                return;
-            }
+    <div class="control-panel" id="mainControlPanel">
+        <div id="controlPanelInputs">
+            <div class="class-selector-grid">
+                <div class="form-group">
+                    <label>الصف الدراسي المتاح</label>
+                    <select id="selGrade" class="inp" onchange="handleGradeChange()"></select>
+                </div>
+                <div class="form-group">
+                    <label>الفصل / الشعبة المسندة</label>
+                    <select id="selClassroom" class="inp" onchange="loadStudents()"></select>
+                </div>
+            </div>
 
-            loadingElement.classList.remove('hidden');
-            resultCard.classList.add('hidden');
+            <!-- زر التحديث السريع لوصول المعلم اليوم -->
+            <div class="form-group" style="margin-top: 10px; background: #faf5ff; padding: 10px; border-radius: 12px; border: 1px solid #e9d5ff;">
+                <label style="font-size: 12px; font-weight: 800; color: #6b21a8; display:flex; justify-content:space-between; align-items:center;">
+                    <span>📍 وصل المعلم اليوم (صـ):</span>
+                    <span style="font-size: 10px; color: #166534; font-weight:bold; background:#dcfce7; padding:2px 6px; border-radius:6px;">تحديث سريع (كتاب الطالب)</span>
+                </label>
+                <select id="quickTeacherPage" class="inp" style="background:#fff; font-weight:bold; color:var(--primary); font-size:15px; margin-top:6px;" onchange="updateQuickTeacherPage(this.value)">
+                    <!-- يعبأ من 1 إلى 300 -->
+                </select>
+            </div>
 
-            try {
-                // 1. إزالة الخلفية
-                const formData = new FormData();
-                formData.append('image_file', file);
-                formData.append('bg_color', 'white');
-                const bgRes = await fetch('https://api.remove.bg/v1.0/removebg', {
-                    method: 'POST',
-                    headers: { 'X-Api-Key': REMOVE_BG_API_KEY },
-                    body: formData
+            <!-- البحث السريع -->
+            <div class="form-group" style="margin-top: 10px;">
+                <label>بحث سريع عن طالب</label>
+                <input type="text" id="searchInp" class="inp" placeholder="ابحث باسم الطالب..." onkeyup="doSearch()">
+            </div>
+            
+            <div class="form-group" style="margin-top: 10px;">
+                <label>تعميم واجب محدد للكل</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="bulkHw" class="inp" placeholder="مثال: صـ 45">
+                    <button class="btn-action" onclick="applyBulk()">تطبيق</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-group-grid" id="mainActionButtons" style="margin-top: 10px;">
+            <button id="btnSendAll" class="btn-action" onclick="sendAll()" style="background:var(--dark);">إرسال للكل ورصد الفصل</button>
+            <button id="btnResetAll" class="btn-action" onclick="resetAllCards()" style="background:linear-gradient(135deg, var(--primary), var(--secondary)); display:none;">📝 إعادة رصد لجميع الطلاب</button>
+            
+            <label for="worksheetFile" id="fileLabel" class="btn-file-label">
+                📎 ارفاق ورقة عمل
+            </label>
+            <input type="file" id="worksheetFile" style="display:none;" onchange="handleFileSelected(this)">
+        </div>
+    </div>
+
+    <div class="student-cards-list" id="studentsContainer"></div>
+</div>
+
+<!-- النافذة الشاملة لمسار التعلم وخطة المذاكرة التلقائية -->
+<div id="unifiedPathModal" class="modal-overlay">
+    <div class="popup-content glass-popup" style="max-width: 500px; padding: 20px;">
+        <button class="close-top-btn" onclick="closeUnifiedPathModal()">✕</button>
+        <h3 style="margin-top:0; font-weight:900; color:var(--dark); text-align:center; padding-bottom:12px; border-bottom:2px dashed #cbd5e1;">🎯 مسار التعلم وخطة المذاكرة</h3>
+        
+        <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="form-group">
+                <label style="color: var(--primary);">📚 اختر الكتاب / المسار المستهدف:</label>
+                <select id="upBookType" class="inp" onchange="handleBookTypeChange()">
+                    <option value="studentBook">كتاب الطالب</option>
+                    <option value="activityBook">كتاب النشاط</option>
+                    <option value="externalNote">ملزمة / مسار إضافي</option>
+                    <option value="add_new" style="background:#f1f5f9; font-weight:bold;">➕ إضافة مسار جديد...</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label>إجمالي صفحات المنهج:</label>
+                    <input type="number" id="upTotalPages" class="inp" placeholder="مثال: 150" min="1" onchange="updateStudyPlanSuggestion()">
+                </div>
+                <div class="form-group">
+                    <label style="color: #059669;">📍 وصل المعلم اليوم (صـ):</label>
+                    <select id="upCurrentPage" class="inp" style="font-weight:bold;" onchange="updateStudyPlanSuggestion()">
+                        <!-- يعبأ من 1 إلى 300 -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- استثناء الصفحات بزر تفعيل -->
+            <div class="form-group" style="background: #fdf4ff; border: 1px solid #f5d0fe; padding: 10px; border-radius: 10px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="checkbox" id="upExcludedToggle" style="width:16px; height:16px; cursor:pointer;" onchange="toggleExcludedPagesUI()">
+                    <label style="color: #86198f; font-weight:bold; cursor:pointer;" for="upExcludedToggle">🚫 تفعيل استثناء صفحات (محذوفات)</label>
+                </div>
+                <div id="excludedPagesContainer" style="display:none; margin-top:8px;">
+                    <input type="text" id="upExcludedPages" class="inp" placeholder="أدخل الصفحات (مثال: 15, 20, 25-30)" onchange="updateStudyPlanSuggestion()">
+                    <div style="font-size:10px; color:#a21caf; margin-top:4px;">سيتم تخطي هذه الصفحات تلقائياً عند إنشاء الخطة.</div>
+                </div>
+            </div>
+
+            <div class="form-group" style="flex-direction: row; align-items: center; gap: 8px; margin-top: 5px;">
+                <input type="checkbox" id="upAutoPlanToggle" checked style="width: 20px; height: 20px; accent-color: var(--primary);" onchange="toggleAutoPlanUI()">
+                <label style="font-size: 13px; font-weight: 700; color: var(--dark); cursor: pointer;" for="upAutoPlanToggle">تفعيل إدراج المذاكرة التلقائية للطلاب</label>
+            </div>
+
+            <div class="study-plan-section" id="upStudyPlanSection">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <label style="color: #6b21a8; font-weight:900; font-size:13px;">💡 خطة المذاكرة المقترحة:</label>
+                    <span style="font-size:10px; color:var(--muted);">يمكنك التعديل أو المسح</span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label>📖 مذاكرة من صفحة:</label>
+                        <input type="number" id="upPlanFrom" class="inp" placeholder="من" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label>📖 إلى صفحة:</label>
+                        <input type="number" id="upPlanTo" class="inp" placeholder="إلى" min="1">
+                    </div>
+                </div>
+                <button class="btn-action" style="background: #f1f5f9; color: var(--dark); border: 1px solid #e2e8f0; width: 100%; margin-top:10px; font-size:11px; padding:6px;" onclick="clearStudyPlanFields()">🗑️ تفريغ الخطة الحالية</button>
+            </div>
+
+            <button class="btn-action" style="background: linear-gradient(135deg, #7c3aed, #4f46e5); width: 100%; margin-top: 10px; padding: 14px; font-size: 15px; box-shadow: 0 10px 15px -3px rgba(124, 58, 237, 0.3);" onclick="saveUnifiedPath()">💾 حفظ الخيارات ومسار المنهج</button>
+            <button class="btn-action" style="background: #fee2e2; color: #ef4444; border: 1px solid #fecaca; width: 100%; font-size: 13px;" onclick="deleteBookPath()">🗑️ حذف المؤشر ومسار هذا الكتاب بالكامل</button>
+        </div>
+    </div>
+</div>
+
+<!-- نوافذ المناداة والاستدعاء -->
+<div id="activeCallsModal" class="modal-overlay">
+    <div class="popup-content glass-popup" style="max-width: 500px;">
+        <button class="close-top-btn" onclick="closeActiveCallsModal()">✕</button>
+        <h3 style="margin-top:0; font-weight:900; color:var(--dark); text-align:center; padding-bottom:15px; border-bottom:2px dashed #cbd5e1;">🟢 الطلاب المنادون والطلبات الحية</h3>
+        
+        <div id="activeCallsListContent" style="margin-top: 15px; max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 5px;">
+            <div style="text-align:center; color:var(--muted); padding: 20px;">لا توجد طلبات مناداة نشطة حالياً.</div>
+        </div>
+        
+        <button class="btn-action" style="background: var(--dark); width: 100%; margin-top: 20px;" onclick="closeActiveCallsModal()">إغلاق النافذة</button>
+    </div>
+</div>
+
+<div id="teacherCallModal" class="modal-overlay">
+    <div class="popup-content glass-popup" style="max-width: 450px;">
+        <button class="close-top-btn" onclick="closeTeacherCallModal()">✕</button>
+        <h3 style="margin-top:0; font-weight:900; color:var(--dark); text-align:center; padding-bottom:15px; border-bottom:2px dashed #cbd5e1;">📢 استدعاء طالب من الفصل</h3>
+        
+        <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="call-inp-group">
+                <label style="font-weight: 700; color: var(--primary); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">👤 اختر الطالب المراد استدعاؤه:</label>
+                <select id="teacherCallStudentSelect" class="inp" style="background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                    <option value="">-- اختر الطالب من الفصل الحالي --</option>
+                </select>
+            </div>
+            <div class="call-inp-group">
+                <label style="font-weight: 700; color: var(--primary); font-size: 13px; display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">📍 الوجهة / الموقع داخل المدرسة:</label>
+                <select id="teacherCallDestSelect" class="inp" style="background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+                    <option value="غرفة المعلمين">غرفة المعلمين</option>
+                    <option value="مكتب الإدارة">مكتب الإدارة</option>
+                    <option value="غرفة المصادر">غرفة المصادر</option>
+                    <option value="ساحة النشاط">ساحة النشاط</option>
+                </select>
+            </div>
+            <button class="btn-action" style="background: linear-gradient(135deg, #7c3aed, #4f46e5); width: 100%; margin-top: 10px; padding: 14px; font-size: 15px;" onclick="submitTeacherCall()">إرسال طلب المناداة الآن 🚀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyCIW17B6y6sG_bdUFqF7FWoVIY9ynXv1B4",
+    authDomain: "myschoolproject-4ad92.firebaseapp.com",
+    databaseURL: "https://myschoolproject-4ad92-default-rtdb.firebaseio.com",
+    projectId: "myschoolproject-4ad92",
+    storageBucket: "myschoolproject-4ad92.appspot.com"
+};
+
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+const storage = firebase.storage();
+
+let localData = {
+    evaluations: {},
+    curriculumPaths: {} 
+};
+
+let loggedInTeacher = null;
+let currentSubject = "";
+let attachedFileObject = null;
+let attachedFileUrl = "";
+let structuredGrades = {}; 
+let teacherSchoolId = null;
+let currentClassStudents = {}; 
+let currentClassListener = null;
+
+let activeAutoPlan = null; 
+
+// إرسال واتس اب
+window.sendWhatsApp = function(name, levelText, msgText, hwText) {
+    let text = `المكرم ولي أمر الطالب: ${name}\n`;
+    text += `نود إفادتكم بتقييم مستوى الطالب لهذا اليوم:\n\n`;
+    
+    if (levelText && levelText !== 'undefined') text += `📊 التقييم: ${levelText}\n`;
+    if (hwText && hwText !== 'undefined') text += `📚 المذاكرة أو الواجب: ${hwText}\n`;
+    if (msgText && msgText !== 'undefined') text += `📝 ملاحظات المعلم: ${msgText}\n`;
+    
+    text += `\nمع تحيات المعلم`;
+    
+    let url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+};
+
+
+function populatePageFilter() {
+    const sel = document.getElementById('upCurrentPage');
+    const quickSel = document.getElementById('quickTeacherPage');
+    sel.innerHTML = '<option value="">-- لم يحدد --</option>';
+    quickSel.innerHTML = '<option value="">-- اختر الصفحة الحالية --</option>';
+    for(let i = 1; i <= 300; i++) {
+        sel.innerHTML += `<option value="${i}">صفحة ${i}</option>`;
+        quickSel.innerHTML += `<option value="${i}">صفحة ${i}</option>`;
+    }
+}
+populatePageFilter();
+
+function cleanString(str) {
+    if(!str) return "";
+    return str.toString().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).trim();
+}
+
+function checkAuth(){
+    const u = cleanString(document.getElementById('userInp').value).toLowerCase();
+    database.ref('assignments').once('value', snapshot=>{
+        const data = snapshot.val() || {};
+        let found = false;
+        let combinedClasses = [];
+        let teacherDetails = null;
+        let teacherKey = null;
+        for(let key in data){
+            if(data[key].teacherUser === u){
+                teacherDetails = data[key];
+                teacherSchoolId = data[key].schoolId;
+                teacherKey = key;
+                found = true;
+                let rawClasses = data[key].className.split(',');
+                rawClasses.forEach(c => {
+                    let trimmed = c.trim();
+                    if(trimmed && !combinedClasses.includes(trimmed)){
+                        combinedClasses.push(trimmed);
+                    }
                 });
-                if (bgRes.ok) {
-                    const blob = await bgRes.blob();
-                    finalImage.src = URL.createObjectURL(blob);
-                } else {
-                    finalImage.src = URL.createObjectURL(file);
-                }
-            } catch (err) {
-                finalImage.src = URL.createObjectURL(file);
             }
+        }
+        if(found && teacherDetails && teacherKey){
+            database.ref('assignments/' + teacherKey).update({ lastLogin: new Date().toISOString() });
+            loggedInTeacher = { ...teacherDetails, className: combinedClasses.join(', ') };
+            document.getElementById('loginPage').style.display='none';
+            startSession();
+        } else {
+            document.getElementById('errorMsg').style.display='block';
+        }
+    });
+}
 
-            // 2. طلب Gemini المطور عالي الدقة والمواصفات
-            try {
-                const prompt = `أنت الآن تعمل كخبير تسويق سعودي وباحث مواصفات دقيق جداً.
-                المنتج المراد بيعه هو: (${name}).
-                القسم المختص: (${category}).
-                ملاحظات البائع المباشرة: "${details}".
+function startSession(){
+    document.getElementById('displayTeacher').innerText = loggedInTeacher.teacherName;
+    document.getElementById('displaySubj').innerText = 'مادة: ' + loggedInTeacher.subject;
+    currentSubject = loggedInTeacher.subject;
 
-                المهمة:
-                1. ابحث في قاعدة بياناتك المعرفية عن هذا المنتج بدقة (البراند، المواصفات الفنية الحقيقية، الجودة، والميزات التنافسية).
-                2. صغ إعلاناً طويلاً ومفصلاً ومقنعاً (يصل إلى 200 كلمة تقريباً) بلهجة سعودية دارجة محترمة وأمينة جداً.
-                
-                قواعد الدقة المطلوبة التي يجب الالتزام بها:
-                - ذكر المواصفات الفنية: لا تكتب كلاماً عاماً، بل اذكر تفاصيل دقيقة ومعروفة عن هذا المنتج (مثل: نوع المعالج أو البطارية أو الكاميرا للجوالات، ثبات وفوحان ونوع الخشب للعود، قوة وتحمل الخامة للسيارات والملابس).
-                - الأسلوب: ابدأ بـ "ما شاء الله تبارك الله، يا هلا وحياكم الله جميعاً"، ثم ادخل في صلب الموضوع بأسلوب البائع النصوح.
-                - الأمانة والوضوح: وضح أن المنتج معروض "للبيع" وادمج ملاحظات البائع (مثل السعر أو حالة الاستخدام والنظافة) في سياق النص بشكل طبيعي واحترافي.
-                - القيمة: اشرح للعميل بصدق "لماذا هذا المنتج يستحق الشراء" وما الفائدة الحقيقية منه.
-                
-                الخاتمة: دعوة لطيفة جداً للتواصل بأسلوب "الرزق على الله واللي يدور النظيف لا يتعداه" مع إيموجيات وقورة وراقية تناسب النص والجمهور السعودي.`;
-
-                const geminiRes = await fetch(GEMINI_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        contents: [{ 
-                            role: "user",
-                            parts: [{ text: prompt }] 
-                        }] 
-                    })
-                });
-
-                const data = await geminiRes.json();
-                
-                if (data?.candidates?.[0]?.content?.parts?.[0]?.text) {
-                    marketingText.innerText = data.candidates[0].content.parts[0].text;
-                } else {
-                    marketingText.innerText = `ما شاء الله تبارك الله، يا هلا وحياكم الله جميعاً ✨\n\nبخصوص السلعة المعروضة (${name}) في قسم (${category})، فهي متوفرة وجاهزة للبيع.\nالمنتج غني عن التعريف ويتميز بمواصفات عالية الجودة تلبي تطلعاتكم وتخدمكم بشكل ممتاز وعلى المدى الطويل.\n\nملاحظات إضافية: ${details || 'المنتج بحالة ممتازة وجاهز للاستخدام مباشرة'}.\n\nتواصلوا معنا الحين للاستفسار والشراء، والرزق على الله، وما نبي إلا رضاكم وتجربة تبيض الوجه! 🛍️`;
-                }
-
-            } catch (error) {
-                console.error("Gemini Connect Error:", error);
-                marketingText.innerText = `ما شاء الله تبارك الله، يا هلا وحياكم الله جميعاً ✨\n\nبخصوص السلعة المعروضة (${name}) في قسم (${category})، فهي متوفرة وجاهزة للبيع.\nالمنتج غني عن التعريف ويتميز بمواصفات عالية الجودة تلبي تطلعاتكم وتخدمكم بشكل ممتاز وعلى المدى الطويل.\n\nملاحظات إضافية: ${details || 'المنتج بحالة ممتازة وجاهز للاستخدام مباشرة'}.\n\nتواصلوا معنا الحين للاستفسار والشراء، والرزق على الله، وما نبي إلا رضاكم وتجربة تبيض الوجه! 🛍️`;
-            } finally {
-                loadingElement.classList.add('hidden');
-                resultCard.classList.remove('hidden');
+    database.ref('calls/' + teacherSchoolId).on('value', snap => {
+        const calls = snap.val() || {};
+        let activeCount = 0;
+        let html = "";
+        let entries = Object.entries(calls).map(([k, v]) => ({key: k, ...v})).reverse();
+        
+        entries.forEach(item => {
+            if(item.status !== 'done') {
+                activeCount++;
+                let isCalling = item.status === 'called';
+                let pulseClass = isCalling ? 'calling' : '';
+                html += `
+                <div class="active-call-card ${pulseClass}">
+                    <div style="flex:1;">
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                            <strong style="color:var(--dark); font-size:15px;">${item.studentName}</strong> 
+                            <span style="font-size:11px; background:#f1f5f9; padding:3px 8px; border-radius:8px; color:var(--muted); font-weight:700;">${item.className}</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px;">
+                            <span>📍 <strong style="color:var(--primary)">الوجهة:</strong> ${item.destination}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+                        <span style="background:${isCalling?'#dcfce7':'#fef3c7'}; color:${isCalling?'#166534':'#b45309'}; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:900;">${isCalling?'جاري النداء 📢':'منتظر ⏳'}</span>
+                    </div>
+                </div>`;
             }
         });
+        document.getElementById('activeCallsBadge').innerText = activeCount;
+        document.getElementById('activeCallsListContent').innerHTML = html !== "" ? html : `<div style="text-align:center; color:var(--muted); padding:20px; font-weight:700;">لا توجد طلبات مناداة نشطة حالياً.</div>`;
+    });
 
-        document.getElementById('copyBtn').addEventListener('click', () => {
-            navigator.clipboard.writeText(marketingText.innerText);
-            alert('تم نسخ الإعلان المطول بنجاح! 🎉');
+    structuredGrades = {};
+    const rawClasses = loggedInTeacher.className.split(',');
+    rawClasses.forEach(rawItem => {
+        const fullString = rawItem.trim();
+        if(!fullString) return;
+        let gradeKey = "أخرى / عام";
+        const matchNumber = fullString.match(/\d+/);
+        if(matchNumber) gradeKey = "الصف " + matchNumber[0];
+        else if(fullString.includes("ثاني")) gradeKey = "الصف الثاني";
+        else if(fullString.includes("ثالث") || fullString.includes("ثالع")) gradeKey = "الصف الثالث";
+        else if(fullString.includes("أول")) gradeKey = "الصف الأول";
+
+        if(!structuredGrades[gradeKey]) structuredGrades[gradeKey] = [];
+        if(!structuredGrades[gradeKey].includes(fullString)) structuredGrades[gradeKey].push(fullString);
+    });
+
+    const gradeSelect = document.getElementById('selGrade');
+    gradeSelect.innerHTML = '';
+    for (let grade in structuredGrades) {
+        gradeSelect.innerHTML += `<option value="${grade}">${grade}</option>`;
+    }
+    handleGradeChange();
+}
+
+function handleGradeChange() {
+    const selectedGrade = document.getElementById('selGrade').value;
+    const classroomSelect = document.getElementById('selClassroom');
+    classroomSelect.innerHTML = '';
+    if(structuredGrades[selectedGrade]) {
+        structuredGrades[selectedGrade].forEach(clsRoom => {
+            classroomSelect.innerHTML += `<option value="${clsRoom}">${clsRoom}</option>`;
         });
-    </script>
+    }
+    loadStudents();
+}
+
+
+function openUnifiedPathModal() {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) {
+        showNotification("الرجاء اختيار الصف والفصل أولاً.", true);
+        return;
+    }
+    document.getElementById('unifiedPathModal').style.display = 'flex';
+    loadBookProgress();
+}
+
+function closeUnifiedPathModal() {
+    document.getElementById('unifiedPathModal').style.display = 'none';
+}
+
+function getBookNameAr(key, cls) {
+    if(key === 'studentBook') return 'كتاب الطالب';
+    if(key === 'activityBook') return 'كتاب النشاط';
+    if(key === 'externalNote') return 'ملزمة خارجية';
+    
+    if (cls && localData.curriculumPaths[cls] && localData.curriculumPaths[cls][key]) {
+        return localData.curriculumPaths[cls][key].pathName || 'مسار مخصص';
+    }
+    return 'مسار مخصص';
+}
+
+function handleBookTypeChange() {
+    const sel = document.getElementById('upBookType');
+    const cls = document.getElementById('selClassroom').value;
+    
+    if(sel.value === 'add_new') {
+        const newName = prompt("أدخل اسم المسار الجديد (مثال: ملزمة المراجعة):");
+        if(newName && newName.trim() !== "") {
+            const pathId = "custom_" + Date.now();
+            const newOption = new Option(newName, pathId);
+            sel.add(newOption, sel.options[sel.options.length - 1]);
+            sel.value = pathId;
+            
+            database.ref(`curriculumPaths/${cls}/${currentSubject}/${pathId}`).update({
+                isCustom: true,
+                pathName: newName,
+                updatedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+            
+            if (!localData.curriculumPaths[cls]) localData.curriculumPaths[cls] = {};
+            localData.curriculumPaths[cls][pathId] = { isCustom: true, pathName: newName };
+            
+            loadBookProgress();
+        } else {
+            sel.value = "studentBook";
+            loadBookProgress();
+        }
+    } else {
+        loadBookProgress();
+    }
+}
+
+function toggleExcludedPagesUI() {
+    const isChecked = document.getElementById('upExcludedToggle').checked;
+    const container = document.getElementById('excludedPagesContainer');
+    if(isChecked) {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+    updateStudyPlanSuggestion();
+}
+
+function toggleAutoPlanUI() {
+    const isChecked = document.getElementById('upAutoPlanToggle').checked;
+    const sec = document.getElementById('upStudyPlanSection');
+    if(isChecked) {
+        sec.classList.remove('dimmed-section');
+    } else {
+        sec.classList.add('dimmed-section');
+    }
+}
+
+function loadBookProgress() {
+    const cls = document.getElementById('selClassroom').value;
+    const bookType = document.getElementById('upBookType').value;
+    
+    document.getElementById('upTotalPages').value = '';
+    document.getElementById('upCurrentPage').value = '';
+    document.getElementById('upPlanFrom').value = '';
+    document.getElementById('upPlanTo').value = '';
+    document.getElementById('upExcludedPages').value = '';
+    document.getElementById('upExcludedToggle').checked = false;
+    document.getElementById('excludedPagesContainer').style.display = 'none';
+    document.getElementById('upAutoPlanToggle').checked = true;
+    toggleAutoPlanUI();
+
+    const paths = localData.curriculumPaths[cls] || {};
+    const bookData = paths[bookType];
+    
+    if (bookData) {
+        if(bookData.totalPages) document.getElementById('upTotalPages').value = bookData.totalPages;
+        if(bookData.currentPage) document.getElementById('upCurrentPage').value = bookData.currentPage;
+        
+        if(bookData.excludedPagesEnabled) {
+            document.getElementById('upExcludedToggle').checked = true;
+            document.getElementById('excludedPagesContainer').style.display = 'block';
+            if(bookData.excludedPages) document.getElementById('upExcludedPages').value = bookData.excludedPages;
+        }
+
+        if(bookData.autoPlanEnabled !== undefined) {
+            document.getElementById('upAutoPlanToggle').checked = bookData.autoPlanEnabled;
+            toggleAutoPlanUI();
+        }
+    }
+
+    if (activeAutoPlan && activeAutoPlan.bookType === bookType && document.getElementById('upAutoPlanToggle').checked) {
+        document.getElementById('upPlanFrom').value = activeAutoPlan.pageFrom || '';
+        document.getElementById('upPlanTo').value = activeAutoPlan.pageTo || '';
+    }
+}
+
+function isPageExcluded(page, excludedStr, isEnabled) {
+    if(!isEnabled || !excludedStr) return false;
+    let parts = excludedStr.split(',');
+    for(let part of parts) {
+        part = part.trim();
+        if(!part) continue;
+        if(part.includes('-')) {
+            let [start, end] = part.split('-').map(Number);
+            if(page >= start && page <= end) return true;
+        } else {
+            if(page === Number(part)) return true;
+        }
+    }
+    return false;
+}
+
+function updateStudyPlanSuggestion() {
+    const curr = parseInt(document.getElementById('upCurrentPage').value);
+    const total = parseInt(document.getElementById('upTotalPages').value);
+    const excEnabled = document.getElementById('upExcludedToggle').checked;
+    const excludedStr = document.getElementById('upExcludedPages').value;
+
+    if (!isNaN(curr) && curr > 0) {
+        let pagesFound = [];
+        let p = curr + 1;
+        while(pagesFound.length < 2) {
+            if(!isNaN(total) && p > total) break;
+            if(!isPageExcluded(p, excludedStr, excEnabled)) {
+                pagesFound.push(p);
+            }
+            p++;
+        }
+        
+        if (pagesFound.length > 0) {
+            document.getElementById('upPlanFrom').value = pagesFound[0];
+            document.getElementById('upPlanTo').value = pagesFound[pagesFound.length - 1];
+        } else {
+            document.getElementById('upPlanFrom').value = '';
+            document.getElementById('upPlanTo').value = '';
+        }
+    }
+}
+
+function clearStudyPlanFields() {
+    document.getElementById('upPlanFrom').value = '';
+    document.getElementById('upPlanTo').value = '';
+    showNotification("تم تفريغ الخطة الحالية.");
+}
+
+async function updateQuickTeacherPage(val) {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) return;
+
+    try {
+        await database.ref(`curriculumPaths/${cls}/${currentSubject}/studentBook`).update({
+            currentPage: val,
+            updatedAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        
+        if(activeAutoPlan && activeAutoPlan.bookType === 'studentBook') {
+            activeAutoPlan.teacherPage = val;
+        }
+        
+        showNotification(`تم تحديث صفحة كتاب الطالب إلى: ${val} ✓`);
+        if(!localData.curriculumPaths[cls]) localData.curriculumPaths[cls] = {};
+        if(!localData.curriculumPaths[cls]['studentBook']) localData.curriculumPaths[cls]['studentBook'] = {};
+        localData.curriculumPaths[cls]['studentBook'].currentPage = val;
+        renderCurriculumProgress(cls);
+        
+    } catch(e) {
+        console.error(e);
+    }
+}
+
+async function deleteBookPath() {
+    const cls = document.getElementById('selClassroom').value;
+    const bookType = document.getElementById('upBookType').value;
+    
+    if(confirm("هل أنت متأكد من حذف المؤشر ومسار هذا الكتاب بالكامل من السجل؟")) {
+        try {
+            await database.ref(`curriculumPaths/${cls}/${currentSubject}/${bookType}`).remove();
+            
+            if(localData.curriculumPaths[cls] && localData.curriculumPaths[cls][bookType]) {
+                delete localData.curriculumPaths[cls][bookType];
+            }
+            if(activeAutoPlan && activeAutoPlan.bookType === bookType) {
+                activeAutoPlan = null;
+            }
+            
+            if(bookType.startsWith('custom_')) {
+                const sel = document.getElementById('upBookType');
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value === bookType) {
+                        sel.remove(i);
+                        break;
+                    }
+                }
+                sel.value = "studentBook";
+            }
+            
+            showNotification("تم حذف المسار والمؤشر بنجاح 🗑️", true);
+            renderCurriculumProgress(cls);
+            closeUnifiedPathModal();
+        } catch(e) {
+            console.error(e);
+        }
+    }
+}
+
+async function saveUnifiedPath() {
+    const cls = document.getElementById('selClassroom').value;
+    const bookType = document.getElementById('upBookType').value;
+    const tPages = document.getElementById('upTotalPages').value.trim();
+    const cPage = document.getElementById('upCurrentPage').value.trim();
+    const excEnabled = document.getElementById('upExcludedToggle').checked;
+    const excPages = document.getElementById('upExcludedPages').value.trim();
+    const autoPlanEnabled = document.getElementById('upAutoPlanToggle').checked;
+    const pFrom = document.getElementById('upPlanFrom').value.trim();
+    const pTo = document.getElementById('upPlanTo').value.trim();
+
+    if (!cls || bookType === 'add_new') return;
+
+    const pathData = {
+        totalPages: tPages,
+        currentPage: cPage,
+        excludedPagesEnabled: excEnabled,
+        excludedPages: excEnabled ? excPages : "",
+        autoPlanEnabled: autoPlanEnabled,
+        updatedAt: firebase.database.ServerValue.TIMESTAMP
+    };
+
+    if(bookType.startsWith('custom_') && localData.curriculumPaths[cls] && localData.curriculumPaths[cls][bookType]) {
+        pathData.isCustom = true;
+        pathData.pathName = localData.curriculumPaths[cls][bookType].pathName;
+    }
+
+    try {
+        await database.ref(`curriculumPaths/${cls}/${currentSubject}/${bookType}`).update(pathData);
+        
+        if (!localData.curriculumPaths[cls]) localData.curriculumPaths[cls] = {};
+        localData.curriculumPaths[cls][bookType] = pathData;
+        
+        if(bookType === 'studentBook') {
+            document.getElementById('quickTeacherPage').value = cPage;
+        }
+
+        if (autoPlanEnabled && (pFrom || pTo)) {
+            activeAutoPlan = {
+                bookType: bookType,
+                bookName: getBookNameAr(bookType, cls),
+                teacherPage: cPage,
+                pageFrom: pFrom,
+                pageTo: pTo,
+                date: new Date().toLocaleDateString('ar-SA')
+            };
+            
+            database.ref('studyPlans/' + cls).push({
+                subject: currentSubject,
+                teacherName: loggedInTeacher.teacherName,
+                ...activeAutoPlan,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+
+        } else {
+            activeAutoPlan = null; 
+        }
+
+        showNotification("تم حفظ الخيارات ومسار المنهج بنجاح ✓");
+        renderCurriculumProgress(cls);
+        closeUnifiedPathModal();
+        
+    } catch (e) {
+        console.error(e);
+        showNotification("حدث خطأ أثناء الحفظ", true);
+    }
+}
+
+function renderCurriculumProgress(cls) {
+    const container = document.getElementById('progressBarsContainer');
+    const card = document.getElementById('curriculumProgressCard');
+    
+    if(!localData.curriculumPaths[cls]) {
+        card.style.display = 'none';
+        return;
+    }
+
+    const paths = localData.curriculumPaths[cls];
+    let html = "";
+    let hasPaths = false;
+
+    for (let bookKey in paths) {
+        let p = paths[bookKey];
+        if (p.totalPages && p.currentPage) {
+            hasPaths = true;
+            let total = parseInt(p.totalPages) || 1;
+            let current = parseInt(p.currentPage) || 0;
+            let percent = Math.min(100, Math.round((current / total) * 100));
+            
+            html += `
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+                    <span>📖 ${getBookNameAr(bookKey, cls)}</span>
+                    <span style="color:var(--primary);">${percent}% (صـ ${current} / ${total})</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="curriculum-bar-fill" style="width: ${percent}%;"></div>
+                </div>
+            </div>`;
+        }
+    }
+
+    if (hasPaths) {
+        container.innerHTML = html;
+        card.style.display = 'block';
+    } else {
+        card.style.display = 'none';
+    }
+}
+
+async function loadCurriculumPaths(cls) {
+    if(!cls) return;
+    try {
+        const snap = await database.ref(`curriculumPaths/${cls}/${currentSubject}`).once('value');
+        localData.curriculumPaths[cls] = snap.val() || {};
+        
+        const sel = document.getElementById('upBookType');
+        sel.innerHTML = `
+            <option value="studentBook">كتاب الطالب</option>
+            <option value="activityBook">كتاب النشاط</option>
+            <option value="externalNote">ملزمة / مسار إضافي</option>
+            <option value="add_new" style="background:#f1f5f9; font-weight:bold;">➕ إضافة مسار جديد...</option>
+        `;
+        for(let key in localData.curriculumPaths[cls]) {
+            if(key.startsWith('custom_')) {
+                let pName = localData.curriculumPaths[cls][key].pathName || 'مسار مخصص';
+                const newOption = new Option(pName, key);
+                sel.add(newOption, sel.options[sel.options.length - 1]);
+            }
+        }
+
+        if (localData.curriculumPaths[cls]['studentBook'] && localData.curriculumPaths[cls]['studentBook'].currentPage) {
+            document.getElementById('quickTeacherPage').value = localData.curriculumPaths[cls]['studentBook'].currentPage;
+        } else {
+            document.getElementById('quickTeacherPage').value = '';
+        }
+        
+        renderCurriculumProgress(cls);
+    } catch(e) {
+        console.error("Error loading paths", e);
+    }
+}
+
+function applyActivePlanToStudentCard(stdKey) {
+    if (!activeAutoPlan) {
+        showNotification("خطة المذاكرة غير مفعلة حالياً أو لم يتم تحديدها ⚠️", true);
+        return;
+    }
+
+    const card = document.getElementById('card_' + stdKey);
+    if (card) {
+        const hwInp = card.querySelector('.hw-inp');
+        if (hwInp) {
+            let txt = `مذاكرة ${activeAutoPlan.bookName} من صـ ${activeAutoPlan.pageFrom} إلى صـ ${activeAutoPlan.pageTo}`;
+            if(activeAutoPlan.teacherPage) txt += ` (وصل المعلم صـ ${activeAutoPlan.teacherPage})`;
+            hwInp.value = txt;
+            showNotification("تم إدراج المذاكرة للطالب 📖✓");
+        }
+    }
+}
+
+async function loadStudents(){
+    const cls = document.getElementById('selClassroom').value;
+    const container = document.getElementById('studentsContainer');
+    container.innerHTML = '';
+    currentClassStudents = {}; 
+    
+    // تصفير العدادات مؤقتاً لحين تحميل البيانات من السيرفر
+    if(document.getElementById('totalStds')) document.getElementById('totalStds').innerText = '0';
+    if(document.getElementById('totalSent')) document.getElementById('totalSent').innerText = '0';
+    if(document.getElementById('planCount')) document.getElementById('planCount').innerText = '0';
+    if(document.getElementById('hwCount')) document.getElementById('hwCount').innerText = '0';
+    if(document.getElementById('notesCount')) document.getElementById('notesCount').innerText = '0';
+
+    document.getElementById('controlPanelInputs').style.display = 'block';
+    document.getElementById('btnSendAll').style.display = 'inline-flex';
+    document.getElementById('btnResetAll').style.display = 'none';
+
+    updateAttendanceIndicator();
+    activeAutoPlan = null; 
+
+    if(!cls) return;
+
+    await loadCurriculumPaths(cls);
+    
+    try {
+        const snap = await database.ref('students').orderByChild('className').equalTo(cls).once('value');
+        const allStudents = snap.val() || {};
+        let count = 0;
+        
+        for(let key in allStudents){
+            const s = allStudents[key];
+            if(s.schoolId === teacherSchoolId) {
+                count++;
+                let stdName = s.studentName || s.name;
+                currentClassStudents[key] = stdName; 
+
+                container.innerHTML += `
+                <div class="student-card" data-key="${key}" id="card_${key}">
+                    <div class="student-header" onclick="toggleCard('${key}')">
+                        <div>
+                            <div class="std-name">${stdName}</div>
+                            <div style="font-size:11px; color:var(--primary); font-weight:700; margin-top:4px;" onclick="event.stopPropagation(); showStudentHistory('${key}', '${stdName}')">📋 فتح سجل الملاحظات والواجبات للطالب</div>
+                        </div>
+                        <div class="arrow-icon">▼</div>
+                    </div>
+                    
+                    <div class="card-details">
+                        <div class="card-row">
+                            <div>
+                                <label style="font-size:11px; font-weight:700; color:var(--muted)">التقييم</label>
+                                <select class="inp rank-sel" onchange="updateCardStyle('${key}', this.value)">
+                                    <option value="">اختر التقييم</option>
+                                    <option value="exc">متميز ✨</option>
+                                    <option value="cre">مبدع 🎨</option>
+                                    <option value="vg">جيد جداً 👍</option>
+                                    <option value="fa">مقبول 🆗</option>
+                                    <option value="we">ضعيف ⚠️</option>
+                                </select>
+                            </div>
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label style="font-size:11px; font-weight:700; color:var(--muted)">الواجب / المذاكرة</label>
+                                    <span onclick="applyActivePlanToStudentCard('${key}')" style="font-size:11px; color:var(--secondary); cursor:pointer; font-weight:bold;" title="إدراج خطة المذاكرة الحالية">📖 جلب الخطة</span>
+                                </div>
+                                <input type="text" class="inp hw-inp" placeholder="صـ">
+                            </div>
+                        </div>
+
+                        <div class="card-row">
+                            <div>
+                                <select class="inp award-sel">
+                                    <option value="">🏆 الجائزة</option>
+                                    <option value="gold">🥇 ذهبية</option>
+                                    <option value="silver">🥈 فضية</option>
+                                    <option value="bronze">🥉 برونزية</option>
+                                </select>
+                            </div>
+                            <div>
+                                <select class="inp warning-sel">
+                                    <option value="">⚠️ الإجراء</option>
+                                    <option value="yellow">🟨 انذار أول</option>
+                                    <option value="red">🟥 انذار أخير</option>
+                                    <option value="warning">📌 خصم درجة</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="chips-container">
+                                <span class="chip" onclick="put(this,'⭐ مشاركة متميزة ورائعة بالحصة')">⭐ مشاركة متميزة</span>
+                                <span class="chip" onclick="put(this,'💐 كل الشكر والتقدير للجهود المبذولة والتميز المستمر')">💐 شكر وتقدير</span>
+                                <span class="chip" onclick="put(this,'👍 مشاركة جيدة وتفاعل إيجابي أثناء الدرس')">👍 مشاركة جيدة</span>
+                                <span class="chip" onclick="put(this,'✅ أنجز الواجبات المطلوبة بدقة واهتمام')">✅ أنجز الواجب</span>
+                                <span class="chip" onclick="put(this,'👏 تطور ملحوظ في المستوى والتفاعل')">👏 تطور ملحوظ</span>
+                                <span class="chip" onclick="put(this,'🤝 متعاون مع زملائه ومبادر في الأنشطة')">🤝 متعاون ومبادر</span>
+                                <span class="chip" onclick="put(this,'⚠️ مستوى المشاركة ضعيف ويحتاج إلى تشجيع مستمر')">⚠️ مشاركة ضعيفة</span>
+                                <span class="chip" onclick="put(this,'❌ لم ينجز الواجب المطلوب لهذا اليوم')">❌ لم ينجز الواجب</span>
+                                <span class="chip" onclick="put(this,'🚫 لم يحضر الكتاب المدرسي')">🚫 لم يحضر الكتاب</span>
+                                <span class="chip" onclick="put(this,'⚽ لم يحضر الزي الرياضي')">⚽ لم يحضر الزي الرياضي</span>
+                                <span class="chip" onclick="put(this,'🖊️ لم يحضر القلم')">🖊️ لم يحضر القلم</span>
+                            </div>
+                            <textarea class="msg-area" placeholder="اكتب ملاحظة إضافية هنا..."></textarea>
+                        </div>
+
+                        <div style="margin-top:12px;">
+                            <button class="btn-action save-btn" onclick="send('${key}',this)" style="width:100%">حفظ وإرسال التقرير</button>
+                        </div>
+                    </div>
+                    <div class="sent-badge" id="badge_${key}"></div>
+                </div>`;
+            }
+        }
+        
+        if(document.getElementById('totalStds')) document.getElementById('totalStds').innerText = count;
+        if(count === 0) {
+            container.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted); font-weight:700;">⚠️ لا يوجد طلاب مضافين لهذا الفصل حالياً</div>`;
+        }
+
+        if (currentClassListener) {
+            database.ref('evaluations/' + currentClassListener).off('value');
+            database.ref('studyPlans/' + currentClassListener).off('value');
+        }
+        currentClassListener = cls;
+
+        // مستمع السجلات الشامل (الواجبات والملاحظات والتقييمات)
+        database.ref('evaluations/' + cls).on('value', evSnap => {
+            localData.evaluations[cls] = evSnap.val() || {};
+            fetchHistoricalStats(cls);
+        });
+
+        // مستمع سجل المذاكرة التلقائي
+        database.ref('studyPlans/' + cls).on('value', snap => {
+            let val = snap.val() || {};
+            let planCount = 0;
+            for(let k in val) {
+                if(!val[k].teacherName || val[k].teacherName === loggedInTeacher.teacherName) {
+                    planCount++;
+                }
+            }
+            if(document.getElementById('planCount')) document.getElementById('planCount').innerText = planCount;
+        });
+
+    } catch(err) {
+        console.error("Error loading class data:", err);
+    }
+}
+
+function handleFileSelected(input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        if (file.size > 10 * 1024 * 1024) {
+            showNotification("عذراً، حجم الملف يجب أن لا يتجاوز 10 ميغابايت ⚠️", true);
+            input.value = ""; 
+            return;
+        }
+        attachedFileObject = file; 
+        attachedFileUrl = "";      
+        const label = document.getElementById('fileLabel');
+        label.innerText = "✓ تم إرفاق: " + file.name.substring(0, 10) + "...";
+        label.classList.add('loaded');
+    }
+}
+
+async function uploadFileIfNeeded() {
+    if (attachedFileObject && !attachedFileUrl) {
+        const fileExt = attachedFileObject.name.split('.').pop();
+        const fileName = `worksheets/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const storageRef = storage.ref(fileName);
+        const snapshot = await storageRef.put(attachedFileObject);
+        attachedFileUrl = await snapshot.ref.getDownloadURL();
+    }
+    return attachedFileUrl;
+}
+
+function updateAttendanceIndicator() {
+    let elTotal = document.getElementById('totalStds');
+    let elSent = document.getElementById('totalSent');
+    
+    if(!elTotal || !elSent) return;
+
+    const total = parseInt(elTotal.innerText) || 0;
+    const sent = parseInt(elSent.innerText) || 0;
+    if (total === 0) {
+        document.getElementById('attendanceProgress').style.width = "0%";
+        document.getElementById('attendanceStatus').innerText = "لم يتم الرصد بعد (0%)";
+        document.getElementById('attendanceStatus').style.color = "var(--muted)";
+        return;
+    }
+    const percentage = Math.round((sent / total) * 100);
+    document.getElementById('attendanceProgress').style.width = percentage + "%";
+    const statusText = document.getElementById('attendanceStatus');
+    
+    if(percentage === 0) {
+        statusText.innerText = "لم يتم الرصد بعد (0%)";
+        statusText.style.color = "var(--muted)";
+    } else if (percentage < 100) {
+        statusText.innerText = `جاري الرصد التفاعلي (${percentage}%)`;
+        statusText.style.color = "var(--secondary)";
+    } else {
+        statusText.innerText = "مكتمل وحاضر تماماً (100%) ✓";
+        statusText.style.color = "#166534";
+    }
+}
+
+function toggleCard(key) {
+    const card = document.getElementById('card_' + key);
+    if(card.classList.contains('row-dim')) return;
+    const isExpanded = card.classList.contains('expanded');
+    document.querySelectorAll('.student-card').forEach(c => c.classList.remove('expanded'));
+    if (!isExpanded) card.classList.add('expanded');
+}
+
+function updateCardStyle(key, value) {
+    const card = document.getElementById('card_' + key);
+    card.className = "student-card expanded"; 
+    if(value) card.classList.add('card-' + value);
+}
+
+function put(chip, txt){
+    const row = chip.closest('.student-card');
+    row.querySelector('.msg-area').value = txt;
+    row.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+}
+
+// دالة المستمع التي تحدث كل الأرقام بشكل فوري
+function fetchHistoricalStats(cls) {
+    if (!cls) return;
+    const data = localData.evaluations[cls] || {}; 
+    let stats = { exc: 0, cre: 0, vg: 0, fa: 0, we: 0, notesCount: 0 };
+    let uniqueHW = new Set();
+    let evaluatedToday = new Set();
+    let todayStr = new Date().toLocaleDateString('ar-SA');
+    
+    for (let stdKey in data) {
+        if(!currentClassStudents[stdKey]) continue;
+        for (let recordKey in data[stdKey]) {
+            let record = data[stdKey][recordKey];
+            if (record.teacherName && record.teacherName !== loggedInTeacher.teacherName) continue;
+            
+            if (record.date === todayStr) {
+                evaluatedToday.add(stdKey);
+            }
+
+            if (record.level && stats[record.level] !== undefined) stats[record.level]++;
+            if (record.message && record.message.trim() !== '') stats.notesCount++;
+            if (record.homework && record.homework.trim() !== '') uniqueHW.add(record.date + "||" + record.homework.trim());
+        }
+    }
+    
+    if(document.getElementById('excCount')) document.getElementById('excCount').innerText = stats.exc;
+    if(document.getElementById('creCount')) document.getElementById('creCount').innerText = stats.cre;
+    if(document.getElementById('vgCount')) document.getElementById('vgCount').innerText = stats.vg;
+    if(document.getElementById('faCount')) document.getElementById('faCount').innerText = stats.fa;
+    if(document.getElementById('weakCount')) document.getElementById('weakCount').innerText = stats.we;
+    if(document.getElementById('notesCount')) document.getElementById('notesCount').innerText = stats.notesCount;
+    if(document.getElementById('hwCount')) document.getElementById('hwCount').innerText = uniqueHW.size;
+    if(document.getElementById('totalSent')) document.getElementById('totalSent').innerText = evaluatedToday.size;
+    
+    updateAttendanceIndicator();
+}
+
+function applyBulk(){
+    const val = document.getElementById('bulkHw').value;
+    document.querySelectorAll('.hw-inp').forEach(i => i.value = val);
+}
+
+async function send(stdKey, btn){
+    const row = btn.closest('.student-card');
+    const stdName = row.querySelector('.std-name').innerText;
+    
+    const rankSel = row.querySelector('.rank-sel');
+    const rankValue = rankSel.value;
+    const rankText = rankValue ? rankSel.options[rankSel.selectedIndex].text : "";
+
+    const awardSel = row.querySelector('.award-sel');
+    const awardValue = awardSel.value;
+    const awardText = awardValue ? awardSel.options[awardSel.selectedIndex].text : "";
+    
+    const warningValue = row.querySelector('.warning-sel').value;
+    let hwValue = row.querySelector('.hw-inp').value.trim();
+    const msgValue = row.querySelector('.msg-area').value.trim();
+
+    if(!hwValue && activeAutoPlan) {
+        let pTxt = `مذاكرة ${activeAutoPlan.bookName} من صـ ${activeAutoPlan.pageFrom} إلى صـ ${activeAutoPlan.pageTo}`;
+        if(activeAutoPlan.teacherPage) pTxt += ` (وصل المعلم: صـ ${activeAutoPlan.teacherPage})`;
+        hwValue = pTxt;
+    }
+    
+    if (!rankValue && !awardValue && !warningValue && !hwValue && !msgValue && !attachedFileObject) {
+        showNotification("لا يمكن إرسال تقييم فارغ، يرجى إدخال محتوى أولاً ⚠️", true);
+        return; 
+    }
+
+    const cls = document.getElementById('selClassroom').value;
+    let originalText = btn.innerText;
+    btn.innerText = "جاري الرفع والحفظ... ⏳";
+    btn.disabled = true;
+
+    try {
+        let finalFileUrl = await uploadFileIfNeeded();
+
+        const data = {
+            studentName: stdName, 
+            date: new Date().toLocaleDateString('ar-SA'),
+            time: new Date().toLocaleTimeString('ar-SA'),
+            level: rankValue,
+            homework: hwValue,
+            award: awardValue,
+            warning: warningValue,
+            message: msgValue,
+            subject: currentSubject,
+            worksheet: finalFileUrl, 
+            teacherName: loggedInTeacher.teacherName,
+            hwStatus: 'pending' 
+        };
+        
+        await database.ref('evaluations/' + cls + '/' + stdKey).push(data);
+        
+        btn.innerText = originalText;
+        btn.disabled = false;
+        row.classList.remove('expanded');
+        
+        const badge = document.getElementById('badge_' + stdKey);
+        let summaryHtml = `✓ تم الإرسال وحفظ السجل بنجاح`;
+        if(rankValue) summaryHtml += `<br><span style="font-size:14px; font-weight:900; color:var(--dark); display:inline-block; margin-top:6px;">📊 التقييم: ${rankText}</span>`;
+        if(awardValue) summaryHtml += `<br><span style="font-size:12px; font-weight:900; color:#b45309; display:inline-block; margin-top:4px;">🏆 ${awardText}</span>`;
+        if(hwValue) summaryHtml += `<br><span style="font-size:12px; font-weight:bold; color:var(--primary); display:inline-block; margin-top:4px;">📚 ${hwValue}</span>`;
+        if(msgValue) summaryHtml += `<br><span style="font-size:12px; font-weight:normal; display:inline-block; margin-top:4px;">📝 ${msgValue}</span>`;
+        if(finalFileUrl) summaryHtml += `<br><span style="font-size:12px; font-weight:bold; color:#10b981; display:inline-block; margin-top:4px;">📎 تم إرفاق ورقة العمل</span>`;
+        
+        let encName = stdName.replace(/'/g, "\\'");
+        let encRank = rankText.replace(/'/g, "\\'");
+        let encMsg = msgValue.replace(/'/g, "\\'");
+        let encHw = hwValue.replace(/'/g, "\\'");
+
+        summaryHtml += `<div style="display:flex; gap:6px; margin-top:10px;">
+            <button class="btn-action" onclick="resetCard('${stdKey}')" style="background:linear-gradient(135deg, var(--primary), var(--secondary)); padding:6px 14px; font-size:12px; width:auto; display:inline-flex;">📝 إعادة الرصد</button>
+            <button class="btn-action" onclick="sendWhatsApp('${encName}', '${encRank}', '${encMsg}', '${encHw}')" style="background:#25D366; color:#fff; padding:6px 14px; font-size:12px; width:auto; display:inline-flex;">💬 إرسال واتساب</button>
+        </div>`;
+
+        badge.innerHTML = summaryHtml;
+        badge.style.display = 'block';
+        row.classList.add('row-dim');
+        
+        const logEntries = document.getElementById('logEntries');
+        document.getElementById('evaluationLog').style.display = 'block';
+        
+        let logHtml = `<div class="log-entry">
+            <div>
+                <strong style="color:var(--dark)">${stdName}</strong>
+                ${rankText ? `<span style="color:var(--primary); font-size:11px; font-weight:700; margin-right:8px;">[ ${rankText} ]</span>` : (!rankText && !msgValue && !hwValue && !awardValue) ? `<span style="color:var(--muted); font-size:11px; font-weight:700; margin-right:8px;">[ إثبات رصد ]</span>` : ''}
+                ${msgValue ? `<div style="margin-top:4px; color:var(--muted); font-size:12px;">💬 ${msgValue}</div>` : ''}
+            </div>
+            <span style="font-size: 10px; color: var(--muted);">${new Date().toLocaleTimeString('ar-SA')}</span>
+        </div>`;
+        logEntries.insertAdjacentHTML('afterbegin', logHtml);
+        
+        showNotification("تم الحفظ بنجاح ✓");
+
+    } catch(error) {
+        showNotification("حدث خطأ أثناء رفع البيانات", true);
+        btn.innerText = originalText;
+        btn.disabled = false;
+    }
+}
+
+function showNotification(msg, isError = false) {
+    const n = document.getElementById('notification');
+    n.innerText = msg;
+    n.style.background = isError ? "#ef4444" : "var(--dark)";
+    n.style.display = 'block';
+    setTimeout(() => { n.style.display = 'none'; }, 2000);
+}
+
+function resetCard(stdKey) {
+    const row = document.getElementById('card_' + stdKey);
+    if (!row) return;
+    
+    row.classList.remove('row-dim');
+    const badge = document.getElementById('badge_' + stdKey);
+    badge.style.display = 'none';
+    badge.innerHTML = '';
+    
+    row.querySelector('.rank-sel').value = '';
+    row.querySelector('.award-sel').value = '';
+    row.querySelector('.warning-sel').value = '';
+    row.querySelector('.hw-inp').value = '';
+    row.querySelector('.msg-area').value = '';
+    row.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    
+    row.className = "student-card expanded";
+}
+
+function resetAllCards() {
+    if(confirm('هل أنت متأكد من رغبتك في إعادة الرصد لجميع طلاب هذا الفصل؟')) {
+        document.querySelectorAll('.student-card').forEach(card => {
+            const stdKey = card.getAttribute('data-key');
+            if(stdKey) {
+                resetCard(stdKey);
+                card.classList.remove('expanded'); 
+            }
+        });
+        document.getElementById('controlPanelInputs').style.display = 'block';
+        document.getElementById('btnSendAll').style.display = 'inline-flex';
+        document.getElementById('btnResetAll').style.display = 'none';
+    }
+}
+
+async function sendAll() {
+    const bulkHwText = document.getElementById('bulkHw').value.trim();
+    const cls = document.getElementById('selClassroom').value;
+    
+    let hasGlobalContent = (bulkHwText !== "") || (attachedFileObject !== null) || (activeAutoPlan !== null);
+    let hasAnyLocalContent = false;
+    let studentsDataToUpdate = [];
+    
+    document.querySelectorAll('.student-card:not(.row-dim)').forEach(row => {
+        let rankSel = row.querySelector('.rank-sel');
+        let awardSel = row.querySelector('.award-sel');
+        let warningSel = row.querySelector('.warning-sel');
+        let hwInp = row.querySelector('.hw-inp');
+        let msgArea = row.querySelector('.msg-area');
+
+        let rankValue = rankSel.value;
+        let awardValue = awardSel.value;
+        let warningValue = warningSel.value;
+        let hwValue = hwInp.value.trim();
+        let msgValue = msgArea.value.trim();
+        
+        if (rankValue || awardValue || warningValue || hwValue || msgValue) {
+            hasAnyLocalContent = true;
+        }
+        
+        if (bulkHwText !== "") {
+            if (hwValue === "") {
+                hwValue = bulkHwText;
+                hwInp.value = bulkHwText;
+            }
+        } else if (hwValue === "" && activeAutoPlan) {
+            let pTxt = `مذاكرة ${activeAutoPlan.bookName} من صـ ${activeAutoPlan.pageFrom} إلى صـ ${activeAutoPlan.pageTo}`;
+            if(activeAutoPlan.teacherPage) pTxt += ` (وصل المعلم صـ ${activeAutoPlan.teacherPage})`;
+            hwValue = pTxt;
+        }
+        
+        if (rankValue || awardValue || warningValue || hwValue || msgValue || attachedFileObject || bulkHwText !== "" || activeAutoPlan !== null) {
+            studentsDataToUpdate.push({
+                row: row, key: row.getAttribute('data-key'),
+                name: row.querySelector('.std-name').innerText,
+                rankValue: rankValue, rankText: rankValue ? rankSel.options[rankSel.selectedIndex].text : "",
+                awardValue: awardValue, awardText: awardValue ? awardSel.options[awardSel.selectedIndex].text : "",
+                warningValue: warningValue, hwValue: hwValue, msgValue: msgValue
+            });
+        }
+    });
+
+    if (!hasGlobalContent && !hasAnyLocalContent && studentsDataToUpdate.length === 0) {
+        showNotification("لا يمكن إرسال بيانات فارغة للجميع ⚠️", true);
+        return; 
+    }
+
+    let btnSendAll = document.getElementById('btnSendAll');
+    let origText = btnSendAll.innerText;
+    btnSendAll.innerText = "جاري المعالجة للكل... ⏳";
+    btnSendAll.disabled = true;
+
+    try {
+        let finalFileUrl = await uploadFileIfNeeded();
+        let updates = {};
+        let logHtml = "";
+
+        studentsDataToUpdate.forEach(std => {
+            const pushKey = database.ref('evaluations/' + cls + '/' + std.key).push().key;
+            const data = {
+                studentName: std.name, date: new Date().toLocaleDateString('ar-SA'), time: new Date().toLocaleTimeString('ar-SA'),
+                level: std.rankValue, homework: std.hwValue, award: std.awardValue, warning: std.warningValue, message: std.msgValue,
+                subject: currentSubject, worksheet: finalFileUrl || "", teacherName: loggedInTeacher.teacherName, hwStatus: 'pending'
+            };
+            
+            updates['evaluations/' + cls + '/' + std.key + '/' + pushKey] = data;
+            std.row.classList.remove('expanded');
+            
+            const badge = document.getElementById('badge_' + std.key);
+            let summaryHtml = `✓ تم الإرسال وحفظ السجل بنجاح`;
+            if(std.rankValue) summaryHtml += `<br><span style="font-size:14px; font-weight:900; color:var(--dark); display:inline-block; margin-top:6px;">📊 التقييم: ${std.rankText}</span>`;
+            if(std.awardValue) summaryHtml += `<br><span style="font-size:12px; font-weight:900; color:#b45309; display:inline-block; margin-top:4px;">🏆 ${std.awardText}</span>`;
+            if(std.hwValue) summaryHtml += `<br><span style="font-size:12px; font-weight:bold; color:var(--primary); display:inline-block; margin-top:4px;">📚 ${std.hwValue}</span>`;
+            if(std.msgValue) summaryHtml += `<br><span style="font-size:12px; font-weight:normal; display:inline-block; margin-top:4px;">📝 ${std.msgValue}</span>`;
+            if(finalFileUrl) summaryHtml += `<br><span style="font-size:12px; font-weight:bold; color:#10b981; display:inline-block; margin-top:4px;">📎 تم إرفاق ورقة العمل</span>`;
+            
+            let encName = std.name.replace(/'/g, "\\'");
+            let encRank = std.rankText.replace(/'/g, "\\'");
+            let encMsg = std.msgValue.replace(/'/g, "\\'");
+            let encHw = std.hwValue.replace(/'/g, "\\'");
+
+            summaryHtml += `<div style="display:flex; gap:6px; margin-top:10px;">
+                <button class="btn-action" onclick="resetCard('${std.key}')" style="background:linear-gradient(135deg, var(--primary), var(--secondary)); padding:6px 14px; font-size:12px; width:auto; display:inline-flex;">📝 إعادة الرصد</button>
+                <button class="btn-action" onclick="sendWhatsApp('${encName}', '${encRank}', '${encMsg}', '${encHw}')" style="background:#25D366; color:#fff; padding:6px 14px; font-size:12px; width:auto; display:inline-flex;">💬 إرسال واتساب</button>
+            </div>`;
+            
+            badge.innerHTML = summaryHtml;
+            badge.style.display = 'block';
+            std.row.classList.add('row-dim');
+            
+            logHtml = `<div class="log-entry">
+                <div>
+                    <strong style="color:var(--dark)">${std.name}</strong>
+                    ${std.rankText ? `<span style="color:var(--primary); font-size:11px; font-weight:700; margin-right:8px;">[ ${std.rankText} ]</span>` : (!std.rankText && !std.msgValue && !std.hwValue && !std.awardValue) ? `<span style="color:var(--muted); font-size:11px; font-weight:700; margin-right:8px;">[ إثبات رصد ]</span>` : ''}
+                    ${std.msgValue ? `<div style="margin-top:4px; color:var(--muted); font-size:12px;">💬 ${std.msgValue}</div>` : ''}
+                </div>
+                <span style="font-size: 10px; color: var(--muted);">${new Date().toLocaleTimeString('ar-SA')}</span>
+            </div>` + logHtml;
+        });
+
+        if(Object.keys(updates).length > 0) await database.ref().update(updates);
+        
+        if(logHtml !== "") {
+            document.getElementById('evaluationLog').style.display = 'block';
+            document.getElementById('logEntries').insertAdjacentHTML('afterbegin', logHtml);
+        }
+        
+        showNotification("تم الإرسال للجميع بنجاح ✓");
+        
+        document.getElementById('controlPanelInputs').style.display = 'none';
+        btnSendAll.style.display = 'none';
+        document.getElementById('btnResetAll').style.display = 'inline-flex';
+        
+        btnSendAll.innerText = origText;
+        btnSendAll.disabled = false;
+    } catch(err) {
+        showNotification("حدث خطأ أثناء التحديثات", true);
+        btnSendAll.innerText = origText;
+        btnSendAll.disabled = false;
+    }
+}
+
+function doSearch(){
+    let v = document.getElementById('searchInp').value.toLowerCase();
+    document.querySelectorAll('.student-card').forEach(card => {
+        const name = card.querySelector('.std-name').innerText.toLowerCase();
+        card.style.display = name.includes(v) ? '' : 'none';
+    });
+}
+
+async function openStudyPlanHistory() {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) {
+        showNotification("الرجاء اختيار الصف والفصل أولاً.", true);
+        return;
+    }
+
+    try {
+        const snap = await database.ref('studyPlans/' + cls).once('value');
+        const plans = snap.val() || {};
+        let listHTML = "";
+
+        let sortedKeys = Object.keys(plans).filter(k => {
+            return !plans[k].teacherName || plans[k].teacherName === loggedInTeacher.teacherName;
+        }).reverse();
+
+        if (sortedKeys.length === 0) {
+            listHTML = `<div style="text-align:center; color:var(--muted); font-weight:700; padding:10px;">لا توجد خطط مؤرشفة إضافية لهذا الفصل 📖</div>`;
+        } else {
+            let i = 1;
+            sortedKeys.forEach(pKey => {
+                let p = plans[pKey];
+                listHTML += `
+                <div style="background:#fff; border-right:5px solid #8b5cf6; padding:12px; border-radius:12px; margin-bottom:10px; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <span style="background:#f3e8ff; color:#6b21a8; font-size:10px; font-weight:bold; padding:2px 8px; border-radius:6px;">${p.bookName || 'مادة: '+p.subject}</span>
+                            <h4 style="margin:6px 0 2px; color:var(--dark); font-size:14px; font-weight:900;">${i}. 📖 الصفحات: من ${p.pageFrom} إلى ${p.pageTo}</h4>
+                            ${p.teacherPage ? `<div style="font-size:12px; color:var(--primary); font-weight:700;">وصل الشرح: صـ ${p.teacherPage}</div>` : ''}
+                            <div style="font-size:10px; color:var(--muted); margin-top:4px;">🕒 ${p.date || ''} - المعلم: ${p.teacherName || ''}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteStudyPlanRecord('${cls}', '${pKey}')" title="حذف السجل">🗑️</button>
+                    </div>
+                </div>`;
+                i++;
+            });
+        }
+
+        document.getElementById('popupTitle').innerText = `سجل خطط المذاكرة السابقة 📖 (${sortedKeys.length})`;
+        document.getElementById('popupStudents').innerHTML = listHTML;
+        document.getElementById('studentsPopup').style.display = 'flex';
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function deleteStudyPlanRecord(cls, pKey) {
+    if(confirm('هل أنت متأكد من حذف الخطة من السجل؟')) {
+        await database.ref('studyPlans/' + cls + '/' + pKey).remove();
+        showNotification("تم الحذف 🗑️");
+        openStudyPlanHistory();
+    }
+}
+
+function editEvaluationMessage(cls, stdKey, recordKey, currentMsg) {
+    let newMsg = prompt("تعديل الملاحظة (الرسالة) للطالب:", currentMsg || "");
+    if (newMsg !== null) {
+        database.ref('evaluations/' + cls + '/' + stdKey + '/' + recordKey).update({ message: newMsg }).then(() => {
+            showNotification("تم تعديل الرسالة بنجاح ✏️");
+            let recDiv = document.getElementById('record_' + recordKey);
+            if(recDiv) {
+                let msgDiv = recDiv.querySelector('.msg-display');
+                if(msgDiv) {
+                    if(newMsg.trim() === '') msgDiv.style.display = 'none'; 
+                    else {
+                        msgDiv.style.display = 'block';
+                        msgDiv.innerHTML = '💬 الملاحظة: ' + newMsg;
+                    }
+                } else if (newMsg.trim() !== '') {
+                    recDiv.insertAdjacentHTML('beforeend', `<div class="msg-display" style="font-size:12px; color:var(--dark); margin-top:6px; background:#f0fdf4; padding:8px; border-radius:8px; font-weight:600;">💬 الملاحظة: ${newMsg}</div>`);
+                }
+            }
+        });
+    }
+}
+
+function deleteEvaluation(cls, stdKey, recordKey) {
+    if(confirm('هل أنت متأكد من رغبتك في حذف هذا السجل نهائياً؟')) {
+        database.ref('evaluations/' + cls + '/' + stdKey + '/' + recordKey).remove().then(() => {
+            const recDiv = document.getElementById('record_' + recordKey);
+            if(recDiv) recDiv.remove();
+            showNotification("تم الحذف بنجاح 🗑️", true);
+        });
+    }
+}
+
+function openActiveCallsModal() { document.getElementById('activeCallsModal').style.display = 'flex'; }
+function closeActiveCallsModal() { document.getElementById('activeCallsModal').style.display = 'none'; }
+function openTeacherCallModal() { 
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) { alert("الرجاء اختيار الصف والفصل أولاً."); return; }
+    const select = document.getElementById('teacherCallStudentSelect');
+    select.innerHTML = '<option value="">-- اختر الطالب --</option>';
+    for(let key in currentClassStudents) { select.innerHTML += `<option value="${currentClassStudents[key]}">${currentClassStudents[key]}</option>`; }
+    document.getElementById('teacherCallModal').style.display = 'flex';
+}
+function closeTeacherCallModal() { document.getElementById('teacherCallModal').style.display = 'none'; }
+
+function submitTeacherCall() {
+    const stName = document.getElementById('teacherCallStudentSelect').value;
+    const dest = document.getElementById('teacherCallDestSelect').value;
+    const cls = document.getElementById('selClassroom').value;
+    if(!stName) { alert("الرجاء اختيار الطالب."); return; }
+    database.ref('calls/' + teacherSchoolId).push({
+        studentName: stName, className: cls, schoolId: teacherSchoolId, requesterType: 'teacher',
+        requesterName: 'المعلم: ' + loggedInTeacher.teacherName, destination: dest, status: 'pending', timestamp: firebase.database.ServerValue.TIMESTAMP
+    }).then(() => { showNotification("تم إرسال طلب استدعاء الطالب بنجاح ✓"); closeTeacherCallModal(); });
+}
+
+window.showHomeworkList = function() {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) return;
+    const data = localData.evaluations[cls] || {};
+    let groupedHW = {};
+    for (let stdKey in data) {
+        if(!currentClassStudents[stdKey]) continue;
+        for (let recordKey in data[stdKey]) {
+            let record = data[stdKey][recordKey];
+            if (record.teacherName && record.teacherName !== loggedInTeacher.teacherName) continue;
+            if (record.homework && record.homework.trim() !== '') {
+                let groupKey = record.date + "||" + record.homework;
+                if (!groupedHW[groupKey]) groupedHW[groupKey] = { date: record.date, homework: record.homework, students: [] };
+                groupedHW[groupKey].students.push({ stdKey: stdKey, recordKey: recordKey, name: currentClassStudents[stdKey], hwStatus: record.hwStatus || 'pending', seenByParent: record.seenByParent });
+            }
+        }
+    }
+    let listHTML = "";
+    let sortedGroups = Object.keys(groupedHW).sort((a,b) => b.localeCompare(a)); 
+    if (sortedGroups.length === 0) { listHTML = `<div style="text-align:center; color:var(--muted); font-weight:700; padding:20px;">لا توجد واجبات مرصودة حالياً 📚</div>`; } 
+    else {
+        sortedGroups.forEach((groupKey, index) => {
+            let g = groupedHW[groupKey];
+            let escapedHW = g.homework.replace(/'/g, "\\'");
+            let escapedStudents = encodeURIComponent(JSON.stringify(g.students));
+            let groupId = 'hw_group_' + index;
+            
+            let stNames = g.students.map((s, i) => {
+                let bg = "#f8fafc", border = "#e2e8f0", statusBadge = "";
+                if(s.hwStatus === 'done') { bg = "#dcfce7"; border = "#22c55e"; statusBadge = "<span style='color:#166534; font-size:10px; font-weight:bold; background:#bbf7d0; padding:2px 6px; border-radius:4px;'>✅ أتم الواجب</span>"; } 
+                else if(s.hwStatus === 'not_done') { bg = "#fee2e2"; border = "#ef4444"; statusBadge = "<span style='color:#991b1b; font-size:10px; font-weight:bold; background:#fecaca; padding:2px 6px; border-radius:4px;'>❌ لم يتم</span>"; }
+                let isViewed = (s.seenByParent === true || s.seenByParent === "true");
+                let parentViewedStatus = isViewed ? "<span style='font-size:11px; font-weight:bold; color:#16a34a; display:flex; align-items:center; gap:4px;'>👁️ ولي الأمر اطلع</span>" : "<span style='font-size:11px; font-weight:bold; color:var(--muted); display:flex; align-items:center; gap:4px;'>لم يتم الاطلاع</span>";
+                return `<div style="display:flex; flex-direction:column; gap:8px; background:${bg}; padding:12px; border-radius:10px; border:1px solid ${border}; width:100%;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:8px;"><strong style="color:var(--dark); font-size:14px;">${i + 1}. ${s.name}</strong>${statusBadge}</div><div>${parentViewedStatus}</div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; border-top:1px dashed #cbd5e1; padding-top:8px;">
+                        <button class="hw-action-btn btn-done" onclick="markHomework('${cls}', '${s.stdKey}', '${s.recordKey}', 'done')">✅ أتم الواجب</button>
+                        <button class="hw-action-btn btn-not-done" onclick="markHomework('${cls}', '${s.stdKey}', '${s.recordKey}', 'not_done')">❌ لم يتم</button>
+                        <button class="hw-action-btn btn-reset" onclick="markHomework('${cls}', '${s.stdKey}', '${s.recordKey}', 'pending')">🔄 إعادة</button>
+                        <button class="hw-action-btn btn-edit-hw" onclick="editSingleHomework('${cls}', '${s.stdKey}', '${s.recordKey}', '${escapedHW}')">✏️ تعديل</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            listHTML += `<div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; margin-bottom:12px;">
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleHomeworkGroup('${groupId}')">
+                        <div>
+                            <span style="background:var(--primary); color:#fff; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700;">التاريخ: ${g.date}</span>
+                            <h4 style="margin:8px 0 0; color:var(--dark); font-size:15px; font-weight:900;">📚 ${index + 1}. ${g.homework}</h4>
+                            <div style="font-size:11px; color:var(--muted); margin-top:4px;">عدد الطلاب: ${g.students.length}</div>
+                        </div><div id="icon_${groupId}" style="color:var(--muted); transition: transform 0.3s;">▼</div>
+                    </div>
+                    <div style="display:flex; gap:6px; border-top:1px solid #f1f5f9; padding-top:10px;">
+                        <button class="edit-btn" style="flex:1; justify-content:center;" onclick="event.stopPropagation(); editGroupHomework('${cls}', '${escapedHW}', '${escapedStudents}')">✏️ تعديل جماعي</button>
+                        <button class="delete-btn" style="flex:1; justify-content:center;" onclick="event.stopPropagation(); deleteGroupHomework('${cls}', '${escapedStudents}')">🗑️ حذف جماعي</button>
+                    </div>
+                </div>
+                <div id="${groupId}" style="display:none; flex-direction:column; gap:8px; margin-top:12px; border-top:1px dashed #cbd5e1; padding-top:12px;">${stNames}</div>
+            </div>`;
+        });
+    }
+    document.getElementById('popupTitle').innerText = `سجل الواجبات المدرسية 📚 (${sortedGroups.length})`;
+    document.getElementById('popupStudents').innerHTML = listHTML;
+    document.getElementById('studentsPopup').style.display = 'flex';
+}
+
+window.toggleHomeworkGroup = function(groupId) {
+    const list = document.getElementById(groupId);
+    const icon = document.getElementById('icon_' + groupId);
+    if(list.style.display === 'none') { list.style.display = 'flex'; icon.style.transform = 'rotate(180deg)'; icon.style.color = 'var(--primary)'; } 
+    else { list.style.display = 'none'; icon.style.transform = 'rotate(0deg)'; icon.style.color = 'var(--muted)'; }
+}
+
+window.editGroupHomework = function(cls, currentHW, studentsJson) {
+    let newHW = prompt("تعديل الواجب لجميع الطلاب:", currentHW);
+    if (newHW !== null && newHW.trim() !== "" && newHW !== currentHW) {
+        let students = JSON.parse(decodeURIComponent(studentsJson));
+        let updates = {};
+        students.forEach(s => updates[`evaluations/${cls}/${s.stdKey}/${s.recordKey}/homework`] = newHW);
+        database.ref().update(updates).then(() => { showNotification("تم التعديل بنجاح ✏️"); setTimeout(() => showHomeworkList(), 500); });
+    }
+}
+window.deleteGroupHomework = function(cls, studentsJson) {
+    if(confirm('متأكد من حذف هذا الواجب من جميع هؤلاء الطلاب؟')) {
+        let students = JSON.parse(decodeURIComponent(studentsJson));
+        let promises = students.map(s => {
+            return database.ref(`evaluations/${cls}/${s.stdKey}/${s.recordKey}`).once('value').then(snap => {
+                let rec = snap.val();
+                if(rec) {
+                    if(!rec.level && !rec.award && !rec.warning && (!rec.message || rec.message.trim() === '') && !rec.worksheet) return database.ref(`evaluations/${cls}/${s.stdKey}/${s.recordKey}`).remove();
+                    else return database.ref(`evaluations/${cls}/${s.stdKey}/${s.recordKey}`).update({homework: ""});
+                }
+            });
+        });
+        Promise.all(promises).then(() => { showNotification("تم الحذف بنجاح 🗑️", true); setTimeout(() => showHomeworkList(), 500); });
+    }
+}
+
+window.editSingleHomework = function(cls, stdKey, recordKey, currentHW) {
+    let newHW = prompt("تعديل الواجب:", currentHW);
+    if (newHW !== null && newHW.trim() !== "" && newHW !== currentHW) { database.ref(`evaluations/${cls}/${stdKey}/${recordKey}`).update({ homework: newHW }).then(() => { showNotification("تم التعديل ✏️"); showHomeworkList(); }); }
+}
+window.markHomework = function(cls, stdKey, recordKey, status) {
+    database.ref(`evaluations/${cls}/${stdKey}/${recordKey}`).update({ hwStatus: status }).then(() => { showNotification("تم تحديث حالة الواجب"); showHomeworkList(); });
+}
+
+function showHistoricalList(filterType) {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) return;
+    let title = "السجل التاريخي الشامل للتقييمات";
+    if(filterType === 'exc') title = "سجل المتميزين ✨";
+    if(filterType === 'cre') title = "سجل المبدعين 🎨";
+    if(filterType === 'vg') title = "سجل الجيد جداً 👍";
+    if(filterType === 'fa') title = "سجل المقبول 🆗";
+    if(filterType === 'we') title = "سجل الضعاف ⚠️";
+
+    const data = localData.evaluations[cls] || {};
+    let listHTML = "";
+    let allRecords = [];
+    
+    for (let stdKey in data) {
+        if(!currentClassStudents[stdKey]) continue; 
+        for (let recordKey in data[stdKey]) {
+            let record = data[stdKey][recordKey];
+            if (record.teacherName && record.teacherName !== loggedInTeacher.teacherName) continue;
+            let match = false;
+            if (filterType === 'all') { if (record.message && record.message.trim() !== '') match = true; } 
+            else if (['exc', 'cre', 'vg', 'fa', 'we'].includes(filterType)) { if (record.level === filterType) match = true; }
+            if (match) { record.stdKey = stdKey; record.recordKey = recordKey; record.stdName = currentClassStudents[stdKey]; allRecords.push(record); }
+        }
+    }
+    allRecords.sort((a, b) => {
+        let dateA = a.date.split('/').reverse().join('');
+        let dateB = b.date.split('/').reverse().join('');
+        if (dateB !== dateA) return dateB.localeCompare(dateA); 
+        return (b.time || "").localeCompare(a.time || "");
+    });
+    if(allRecords.length === 0) listHTML = `<div style="text-align:center; color:var(--muted); font-weight:700; padding:20px;">لا توجد سجلات مطابقة حالياً 📂</div>`;
+    else {
+        let i = 1;
+        allRecords.forEach(r => {
+            let levelLabel = r.level === 'exc' ? "✨ متميز" : r.level === 'cre' ? "🎨 مبدع" : r.level === 'vg' ? "👍 جيد جداً" : r.level === 'fa' ? "🆗 مقبول" : r.level === 'we' ? "⚠️ ضعيف" : "";
+            
+            let encName = r.stdName.replace(/'/g, "\\'");
+            let encLevel = levelLabel.replace(/'/g, "\\'");
+            let encMsg = (r.message || "").replace(/'/g, "\\'");
+            let encHw = (r.homework || "").replace(/'/g, "\\'");
+
+            listHTML += `
+            <div id="record_${r.recordKey}" style="background:#fff; border-right:4px solid var(--primary); padding:12px; border-radius:12px; margin-bottom:10px; box-shadow:0 2px 4px rgba(0,0,0,0.02); position:relative;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div><h4 style="margin:0 0 6px 0; color:var(--dark); font-weight:900;">${i}. ${r.stdName}</h4><div style="font-size:11px; color:var(--muted); margin-bottom:6px;">🕒 ${r.date} - ${r.time}</div></div>
+                    <div style="display:flex; gap:5px;">
+                        <button class="edit-btn" style="background:#dcfce7; color:#166534; border-color:#bbf7d0;" onclick="sendWhatsApp('${encName}', '${encLevel}', '${encMsg}', '${encHw}')" title="إرسال واتساب للتقييم">💬</button>
+                        <button class="edit-btn" onclick="editEvaluationMessage('${cls}', '${r.stdKey}', '${r.recordKey}', '${encMsg}')" title="تعديل الملاحظة">✏️</button>
+                        <button class="delete-btn" onclick="deleteEvaluation('${cls}', '${r.stdKey}', '${r.recordKey}')" title="حذف السجل">🗑️</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                    ${levelLabel ? `<span style="background:#e0e7ff; color:var(--primary); padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700;">${levelLabel}</span>` : ''}
+                </div>
+                ${r.message ? `<div class="msg-display" style="font-size:12px; color:var(--dark); margin-top:6px; background:#f0fdf4; padding:8px; border-radius:8px; font-weight:600;">💬 الملاحظة: ${r.message}</div>` : ''}
+            </div>`;
+            i++;
+        });
+    }
+    document.getElementById('popupTitle').innerText = `${title} (${allRecords.length})`;
+    document.getElementById('popupStudents').innerHTML = listHTML;
+    document.getElementById('studentsPopup').style.display = 'flex';
+}
+
+window.showStudentHistory = function(stdKey, stdName) {
+    const cls = document.getElementById('selClassroom').value;
+    if(!cls) return;
+    const data = localData.evaluations[cls] ? localData.evaluations[cls][stdKey] : null;
+    let listHTML = "";
+    let allRecords = [];
+    if(data) {
+        for(let recordKey in data) {
+            let record = data[recordKey];
+            if (record.teacherName && record.teacherName !== loggedInTeacher.teacherName) continue;
+            record.recordKey = recordKey;
+            allRecords.push(record);
+        }
+        allRecords.sort((a, b) => {
+            let dateA = a.date.split('/').reverse().join('');
+            let dateB = b.date.split('/').reverse().join('');
+            if (dateB !== dateA) return dateB.localeCompare(dateA); 
+            return (b.time || "").localeCompare(a.time || "");
+        });
+        if(allRecords.length === 0) listHTML = `<div style="text-align:center; color:var(--muted); font-weight:700; padding:20px;">لا توجد سجلات سابقة لهذا الطالب 📂</div>`;
+        else {
+             let i = 1;
+             allRecords.forEach(r => {
+                let levelLabel = r.level === 'exc' ? "✨ متميز" : r.level === 'cre' ? "🎨 مبدع" : r.level === 'vg' ? "👍 جيد جداً" : r.level === 'fa' ? "🆗 مقبول" : r.level === 'we' ? "⚠️ ضعيف" : "";
+                let awardLabel = r.award === 'gold' ? "🥇 ذهبية" : r.award === 'silver' ? "🥈 فضية" : r.award === 'bronze' ? "🥉 برونزية" : "";
+                
+                let encName = stdName.replace(/'/g, "\\'");
+                let encLevel = levelLabel.replace(/'/g, "\\'");
+                let encMsg = (r.message || "").replace(/'/g, "\\'");
+                let encHw = (r.homework || "").replace(/'/g, "\\'");
+
+                listHTML += `
+                <div id="record_${r.recordKey}" style="background:#fff; border-right:4px solid var(--secondary); padding:12px; border-radius:12px; margin-bottom:10px; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div style="font-size:11px; color:var(--muted); margin-bottom:6px; font-weight:700;">${i}. 🕒 ${r.date} - ${r.time}</div>
+                        <div style="display:flex; gap:5px;">
+                            <button class="edit-btn" style="background:#dcfce7; color:#166534; border-color:#bbf7d0;" onclick="sendWhatsApp('${encName}', '${encLevel}', '${encMsg}', '${encHw}')" title="إرسال واتساب للتقييم">💬</button>
+                            <button class="edit-btn" onclick="editEvaluationMessage('${cls}', '${stdKey}', '${r.recordKey}', '${encMsg}')" title="تعديل الملاحظة">✏️</button>
+                            <button class="delete-btn" onclick="deleteEvaluation('${cls}', '${stdKey}', '${r.recordKey}')" title="حذف السجل">🗑️</button>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                        ${levelLabel ? `<span style="background:#e0e7ff; color:var(--primary); padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700;">${levelLabel}</span>` : ''}
+                        ${awardLabel ? `<span style="background:#fef3c7; color:#b45309; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700;">${awardLabel}</span>` : ''}
+                        ${r.homework ? `<span style="background:#f1f5f9; color:var(--dark); padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700;">📚 ${r.homework}</span>` : ''}
+                    </div>
+                    ${r.message ? `<div class="msg-display" style="font-size:12px; color:var(--dark); margin-top:8px; background:#f0fdf4; padding:8px; border-radius:8px; font-weight:600;">💬 الملاحظة: ${r.message}</div>` : ''}
+                    ${r.worksheet ? `<div style="margin-top:8px;"><a href="${r.worksheet}" target="_blank" style="font-size:11px; color:#10b981; font-weight:bold; text-decoration:none; display:flex; align-items:center; gap:4px;">📎 تم إرفاق ورقة العمل - اضغط للمشاهدة</a></div>` : ''}
+                </div>`;
+                i++;
+            });
+        }
+    } else { listHTML = `<div style="text-align:center; color:var(--muted); font-weight:700; padding:20px;">لا توجد سجلات سابقة لهذا الطالب 📂</div>`; }
+    document.getElementById('popupTitle').innerText = `السجل الشخصي لـ: ${stdName} (${allRecords.length})`;
+    document.getElementById('popupStudents').innerHTML = listHTML;
+    document.getElementById('studentsPopup').style.display = 'flex';
+}
+
+function closePopup() { document.getElementById('studentsPopup').style.display = 'none'; }
+</script>
+
 </body>
 </html>
